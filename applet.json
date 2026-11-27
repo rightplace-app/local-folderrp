@@ -1,0 +1,977 @@
+{
+  "schemaVersion": 2,
+  "runtime": "portable",
+  "portable": {
+    "profile": "portable-wasm-v1",
+    "methodsEntry": "dist/methods.wasm",
+    "commands": [
+      "cmd_appcache_set",
+      "cmd_clipboard_copy_files",
+      "cmd_fs_copy_files",
+      "cmd_fs_create_file",
+      "cmd_fs_create_folder",
+      "cmd_fs_delete",
+      "cmd_fs_list_entries",
+      "cmd_fs_move_files",
+      "cmd_fs_read_file",
+      "cmd_fs_read_file_base64",
+      "cmd_fs_rename",
+      "cmd_fs_stat",
+      "cmd_fs_write_binary",
+      "cmd_fs_write_file",
+      "cmd_get_resource",
+      "cmd_git_ignored_paths",
+      "cmd_notify_resource_content_changed",
+      "cmd_open_with_app",
+      "cmd_update_resource"
+    ]
+  },
+  "id": "@rightplace/local-folder",
+  "version": "0.2.1",
+  "package": {
+    "sdkVersion": "^0.1.0",
+    "minHostVersion": "1.0.0-rc.20",
+    "publisher": {
+      "name": "RightPlace"
+    },
+    "requiresPlatformApi": {
+      "methods": 1
+    }
+  },
+  "name": "Local Folder",
+  "author": "RightPlace Team",
+  "icon": "FolderOpen",
+  "color": "#f97316",
+  "category": "Infrastructure",
+  "description": "Browse a local directory natively. UI shell over fs_api primitives — engine stays in core.",
+  "agent_instruction": "Browse, read, and edit files inside a local folder resource. List directory entries (with depth), read a file's text or base64 content, write or create files and folders, delete, rename, copy, or move entries, and detect git-ignored paths. Also copy files to the system clipboard, open an entry in its OS-default app, and update the bound resource's metadata. All filesystem ops are constrained to the resource's configured rootPath.",
+  "maturity": "stable",
+  "published": true,
+  "defaultTabType": "files",
+  "resourceTypes": [
+    "folder"
+  ],
+  "scopes": [
+    "local_folder:read",
+    "local_folder:write",
+    "local_folder:delete",
+    "local_folder:system",
+    "lifecycle:resources",
+    "fs:project",
+    "fs:project:write",
+    "events:emit",
+    "resources:read",
+    "resources:write",
+    "clipboard:write",
+    "appcache:write",
+    "system:open_with",
+    "system:sidecar",
+    "native:capabilities",
+    "fs:local:read",
+    "fs:local:write",
+    "filesystem:read",
+    "filesystem:write",
+    "filesystem:delete",
+    "git:read"
+  ],
+  "categories": [
+    {
+      "id": "files",
+      "label": "Files"
+    },
+    {
+      "id": "clipboard",
+      "label": "Clipboard"
+    },
+    {
+      "id": "system",
+      "label": "System"
+    },
+    {
+      "id": "events",
+      "label": "Events"
+    }
+  ],
+  "methods": [
+    {
+      "name": "@rightplace/local-folder.health",
+      "category": "system",
+      "permission": "fs:project",
+      "defaultEnabled": true,
+      "description": "Liveness probe for local-folder sidecar registration. Returns ok + applet id + sidecar pid + node version + timestamp. No params required.",
+      "handler": "backend",
+      "runIn": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "returnsSchema": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          },
+          "appletId": {
+            "type": "string"
+          },
+          "pid": {
+            "type": "integer"
+          },
+          "nodeVersion": {
+            "type": "string"
+          },
+          "serverTs": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ok",
+          "appletId",
+          "pid",
+          "nodeVersion",
+          "serverTs"
+        ],
+        "additionalProperties": false
+      },
+      "tags": [
+        "kind:getter",
+        "safety:read-only",
+        "metadata",
+        "health"
+      ]
+    },
+    {
+      "name": "@rightplace/local-folder.getResourceContext",
+      "category": "system",
+      "permission": "fs:project",
+      "defaultEnabled": true,
+      "description": "Custom `rprp context resource` body for a folder resource — folder path + top-level entry summary.",
+      "handler": "backend",
+      "runIn": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "resourceId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "resourceId"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {
+        "type": "object",
+        "properties": {
+          "markdown": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "markdown"
+        ],
+        "additionalProperties": false
+      },
+      "tags": [
+        "kind:getter",
+        "safety:read-only",
+        "metadata",
+        "context"
+      ]
+    },
+    {
+      "name": "@rightplace/local-folder.listEntries",
+      "category": "files",
+      "permission": "local_folder:read",
+      "defaultEnabled": true,
+      "description": "List filesystem entries (files + folders) under the local-folder resource basePath.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          },
+          "depth": {
+            "type": "number"
+          },
+          "foldersOnly": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "path",
+          "basePath"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:getter",
+        "safety:read-only"
+      ]
+    },
+    {
+      "name": "@rightplace/local-folder.readFile",
+      "category": "files",
+      "permission": "local_folder:read",
+      "defaultEnabled": true,
+      "description": "Read a text file under the local-folder resource basePath.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "basePath"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:getter",
+        "safety:read-only"
+      ]
+    },
+    {
+      "name": "@rightplace/local-folder.readFileBase64",
+      "category": "files",
+      "permission": "local_folder:read",
+      "defaultEnabled": true,
+      "description": "Read a file as base64 (binary-safe) under the local-folder resource basePath.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "basePath"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:getter",
+        "safety:read-only"
+      ]
+    },
+    {
+      "name": "@rightplace/local-folder.stat",
+      "category": "files",
+      "permission": "local_folder:read",
+      "defaultEnabled": true,
+      "description": "Get file metadata (size, mtime, mode) under the local-folder resource basePath.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "basePath"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:getter",
+        "safety:read-only"
+      ]
+    },
+    {
+      "name": "@rightplace/local-folder.writeFile",
+      "category": "files",
+      "permission": "local_folder:write",
+      "defaultEnabled": true,
+      "description": "Write text content to a file under the local-folder resource basePath.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "basePath",
+          "content"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:setter",
+        "safety:write"
+      ]
+    },
+    {
+      "name": "@rightplace/local-folder.writeBinary",
+      "category": "files",
+      "permission": "local_folder:write",
+      "defaultEnabled": true,
+      "description": "Write binary bytes to a file under the local-folder resource basePath.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "path",
+          "basePath",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:setter",
+        "safety:write"
+      ]
+    },
+    {
+      "name": "@rightplace/local-folder.createFile",
+      "category": "files",
+      "permission": "local_folder:write",
+      "defaultEnabled": true,
+      "description": "Create a new empty file under the local-folder resource basePath.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "basePath"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:action",
+        "safety:write"
+      ]
+    },
+    {
+      "name": "@rightplace/local-folder.createFolder",
+      "category": "files",
+      "permission": "local_folder:write",
+      "defaultEnabled": true,
+      "description": "Create a sub-folder under the local-folder resource basePath.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "basePath"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:action",
+        "safety:write"
+      ]
+    },
+    {
+      "name": "@rightplace/local-folder.delete",
+      "category": "files",
+      "permission": "local_folder:delete",
+      "defaultEnabled": false,
+      "description": "Delete a file or folder under the local-folder resource basePath.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "basePath"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:action",
+        "safety:destructive"
+      ]
+    },
+    {
+      "name": "@rightplace/local-folder.rename",
+      "category": "files",
+      "permission": "local_folder:write",
+      "defaultEnabled": true,
+      "description": "Rename a file or folder.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "oldPath": {
+            "type": "string"
+          },
+          "newPath": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "oldPath",
+          "newPath",
+          "basePath"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:action",
+        "safety:write"
+      ]
+    },
+    {
+      "name": "@rightplace/local-folder.copyFiles",
+      "category": "files",
+      "permission": "local_folder:write",
+      "defaultEnabled": true,
+      "description": "Copy files into a destination directory.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "destDir": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sources",
+          "destDir",
+          "basePath"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:action",
+        "safety:write"
+      ]
+    },
+    {
+      "name": "@rightplace/local-folder.moveFiles",
+      "category": "files",
+      "permission": "local_folder:write",
+      "defaultEnabled": true,
+      "description": "Move files into a destination directory.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "destDir": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sources",
+          "destDir",
+          "basePath"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:action",
+        "safety:write"
+      ]
+    },
+    {
+      "name": "@rightplace/local-folder.gitIgnoredPaths",
+      "category": "files",
+      "permission": "local_folder:read",
+      "defaultEnabled": true,
+      "description": "List git-ignored direct children of a directory.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "basePath"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:getter",
+        "safety:read-only"
+      ]
+    },
+    {
+      "name": "@rightplace/local-folder.clipboardCopyFiles",
+      "category": "clipboard",
+      "permission": "local_folder:system",
+      "defaultEnabled": true,
+      "description": "Copy a set of file paths to the OS clipboard for paste into other apps.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "paths"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:action",
+        "safety:write"
+      ]
+    },
+    {
+      "name": "@rightplace/local-folder.updateResource",
+      "category": "system",
+      "permission": "local_folder:write",
+      "defaultEnabled": true,
+      "description": "Update this local-folder resource's row in the host registry (rename, configJson edits).",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": true
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:setter",
+        "safety:write"
+      ]
+    },
+    {
+      "name": "@rightplace/local-folder.openWith",
+      "category": "system",
+      "permission": "local_folder:system",
+      "defaultEnabled": true,
+      "description": "Open a file with the OS-default app (or specified app id).",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "appId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:action",
+        "safety:write"
+      ]
+    },
+    {
+      "name": "@rightplace/local-folder.setCache",
+      "category": "system",
+      "permission": "local_folder:write",
+      "defaultEnabled": true,
+      "description": "Persist a small string into the applet's session cache (UI bookkeeping).",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "value"
+        ],
+        "additionalProperties": true
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:setter",
+        "safety:write"
+      ]
+    },
+    {
+      "name": "@rightplace/local-folder.resourceContentChanged",
+      "category": "events",
+      "permission": "local_folder:write",
+      "defaultEnabled": true,
+      "description": "Notify other windows that this local-folder resource changed (forces refetch).",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "resourceId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "resourceId"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:action",
+        "safety:write",
+        "event"
+      ]
+    }
+  ],
+  "tools": [
+    "@rightplace/local-folder.health",
+    "@rightplace/local-folder.listEntries",
+    "@rightplace/local-folder.readFile",
+    "@rightplace/local-folder.readFileBase64",
+    "@rightplace/local-folder.stat",
+    "@rightplace/local-folder.writeFile",
+    "@rightplace/local-folder.writeBinary",
+    "@rightplace/local-folder.createFile",
+    "@rightplace/local-folder.createFolder",
+    "@rightplace/local-folder.delete",
+    "@rightplace/local-folder.rename",
+    "@rightplace/local-folder.copyFiles",
+    "@rightplace/local-folder.moveFiles",
+    "@rightplace/local-folder.gitIgnoredPaths",
+    "@rightplace/local-folder.clipboardCopyFiles",
+    "@rightplace/local-folder.updateResource",
+    "@rightplace/local-folder.openWith",
+    "@rightplace/local-folder.setCache",
+    "@rightplace/local-folder.resourceContentChanged"
+  ],
+  "toolVersion": "2026-05-08-000000",
+  "events": {
+    "publishes": [],
+    "subscribes": []
+  },
+  "outboundUrl": [],
+  "folderTemplate": "rightplace/folder/{slug}",
+  "addForm": {
+    "fields": [
+      {
+        "id": "rootPath",
+        "type": "rp-folder-picker",
+        "key": "rootPath",
+        "label": "Folder Path",
+        "placeholder": "Choose Folder",
+        "nativeRootProfileId": "folder-root"
+      },
+      {
+        "id": "name-env",
+        "type": "rp-name-env",
+        "key": "_meta",
+        "label": ""
+      }
+    ]
+  },
+  "frontend": {
+    "entry": "dist/index.js",
+    "mount": "mount"
+  },
+  "widgetPanels": [
+    {
+      "id": "files-widget",
+      "label": "Files",
+      "iconName": "FolderOpen",
+      "matchType": [
+        "files",
+        "folder-browse"
+      ],
+      "exportName": "WidgetPanel",
+      "order": 50
+    }
+  ],
+  "skills": [
+    {
+      "id": "browse-local-folder",
+      "title": "Browse a Local Folder",
+      "description": "Walk a folder resource's directory tree and render entry summaries. List entries (recursively or shallow, optionally folders-only) via `@rightplace/local-folder.listEntries`, dim git-ignored items via `@rightplace/local-folder.gitIgnored...",
+      "path": "skills/browse-local-folder.md",
+      "requires": [
+        {
+          "method": "@rightplace/local-folder.listEntries"
+        },
+        {
+          "method": "@rightplace/local-folder.gitIgnoredPaths"
+        },
+        {
+          "method": "@rightplace/local-folder.stat"
+        }
+      ]
+    },
+    {
+      "id": "copy-paths-to-clipboard",
+      "title": "Copy File Paths to the OS Clipboard",
+      "description": "Copy a list of absolute file paths to the OS clipboard via `@rightplace/local-folder.copyFiles` so the user can paste them into Finder, Explorer, or another app. Read-only as far as the folder resource is concerned — only the system clip...",
+      "path": "skills/copy-paths-to-clipboard.md",
+      "requires": [
+        {
+          "method": "@rightplace/local-folder.copyFiles"
+        },
+        {
+          "method": "@rightplace/local-folder.listEntries"
+        },
+        {
+          "method": "@rightplace/local-folder.readFile"
+        }
+      ]
+    },
+    {
+      "id": "inspect-file-metadata",
+      "title": "Inspect File Metadata",
+      "description": "Look up a single entry's metadata — size, modified time, directory flag — via `@rightplace/local-folder.stat`. Used as the cheap precursor to a read or write decision (does the path exist? is it a file or a folder? is it big enough to bo...",
+      "path": "skills/inspect-file-metadata.md",
+      "requires": [
+        {
+          "method": "@rightplace/local-folder.stat"
+        },
+        {
+          "method": "@rightplace/local-folder.readFile"
+        },
+        {
+          "method": "@rightplace/local-folder.listEntries"
+        },
+        {
+          "method": "@rightplace/local-folder.openWith"
+        }
+      ]
+    },
+    {
+      "id": "move-rename-and-delete-files",
+      "title": "Move, Rename, Copy, and Delete Files",
+      "description": "Reorganise a folder resource: rename via `@rightplace/local-folder.rename`, copy a batch via `@rightplace/local-folder.copyFiles`, move a batch via `@rightplace/local-folder.moveFiles`, and remove via `@rightplace/local-folder.delete`. R...",
+      "path": "skills/move-rename-and-delete-files.md",
+      "requires": [
+        {
+          "method": "@rightplace/local-folder.rename"
+        },
+        {
+          "method": "@rightplace/local-folder.copyFiles"
+        },
+        {
+          "method": "@rightplace/local-folder.moveFiles"
+        },
+        {
+          "method": "@rightplace/local-folder.delete"
+        },
+        {
+          "method": "@rightplace/local-folder.resourceContentChanged"
+        },
+        {
+          "method": "@rightplace/local-folder.listEntries"
+        },
+        {
+          "method": "@rightplace/local-folder.gitIgnoredPaths"
+        }
+      ]
+    },
+    {
+      "id": "open-file-in-external-app",
+      "title": "Open a File in an External App",
+      "description": "Hand a file off to the user's preferred external application (VS Code, Preview, an image editor, a browser) via `@rightplace/local-folder.openWith`. The host shells out to the OS handler — no in-app preview is rendered.",
+      "path": "skills/open-file-in-external-app.md",
+      "requires": [
+        {
+          "method": "@rightplace/local-folder.openWith"
+        },
+        {
+          "method": "@rightplace/local-folder.stat"
+        },
+        {
+          "method": "@rightplace/local-folder.copyFiles"
+        }
+      ]
+    },
+    {
+      "id": "read-and-write-files",
+      "title": "Read and Write Files in a Local Folder",
+      "description": "Open a file's contents (text via `@rightplace/local-folder.readFile`, binary via `@rightplace/local-folder.readFileBase64`), and write changes back via `@rightplace/local-folder.writeFile` (text) or `@rightplace/local-folder.writeBinary`...",
+      "path": "skills/read-and-write-files.md",
+      "requires": [
+        {
+          "method": "@rightplace/local-folder.readFile"
+        },
+        {
+          "method": "@rightplace/local-folder.readFileBase64"
+        },
+        {
+          "method": "@rightplace/local-folder.writeFile"
+        },
+        {
+          "method": "@rightplace/local-folder.writeBinary"
+        },
+        {
+          "method": "@rightplace/local-folder.createFile"
+        },
+        {
+          "method": "@rightplace/local-folder.createFolder"
+        },
+        {
+          "method": "@rightplace/local-folder.stat"
+        },
+        {
+          "method": "@rightplace/local-folder.resourceContentChanged"
+        }
+      ]
+    }
+  ],
+  "nativeCapabilities": {
+    "isolatedMethods": [
+      "@rightplace/local-folder.listEntries",
+      "@rightplace/local-folder.readFile",
+      "@rightplace/local-folder.readFileBase64",
+      "@rightplace/local-folder.stat",
+      "@rightplace/local-folder.writeFile",
+      "@rightplace/local-folder.writeBinary",
+      "@rightplace/local-folder.createFile",
+      "@rightplace/local-folder.createFolder",
+      "@rightplace/local-folder.delete",
+      "@rightplace/local-folder.rename",
+      "@rightplace/local-folder.copyFiles",
+      "@rightplace/local-folder.moveFiles",
+      "@rightplace/local-folder.gitIgnoredPaths",
+      "@rightplace/local-folder.resourceContentChanged"
+    ],
+    "browserIsolatedMethods": [
+      "@rightplace/local-folder.listEntries",
+      "@rightplace/local-folder.readFile",
+      "@rightplace/local-folder.readFileBase64",
+      "@rightplace/local-folder.stat",
+      "@rightplace/local-folder.writeFile",
+      "@rightplace/local-folder.writeBinary",
+      "@rightplace/local-folder.createFile",
+      "@rightplace/local-folder.createFolder",
+      "@rightplace/local-folder.delete",
+      "@rightplace/local-folder.rename",
+      "@rightplace/local-folder.copyFiles",
+      "@rightplace/local-folder.moveFiles",
+      "@rightplace/local-folder.gitIgnoredPaths",
+      "@rightplace/local-folder.resourceContentChanged"
+    ],
+    "resourceFileRoots": [
+      {
+        "id": "folder-root",
+        "resourceType": "folder",
+        "projectRelativePointer": "/rootPath",
+        "externalAbsolutePointer": "/rootPath",
+        "rights": [
+          "read",
+          "write"
+        ],
+        "legacyExternalAdoption": "pre-activation-owner-snapshot"
+      }
+    ]
+  }
+}

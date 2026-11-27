@@ -1,0 +1,5252 @@
+[
+ {
+  "name": "listEntries rich",
+  "verb": "listEntries",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "ok": [
+     {
+      "id": "a/x",
+      "name": "x",
+      "type": "file",
+      "size": 3,
+      "modifiedAt": 9,
+      "ignored": true,
+      "metadata": {
+       "k": 1
+      }
+     },
+     {
+      "id": "a/d",
+      "name": "d",
+      "type": "folder",
+      "children": [
+       {
+        "id": "a/d/y",
+        "name": "y",
+        "type": "file"
+       }
+      ]
+     },
+     {
+      "id": "a/z",
+      "name": "z",
+      "type": "directory"
+     },
+     {
+      "id": "a/w",
+      "name": "w",
+      "type": "symlink"
+     },
+     {
+      "id": "a/n",
+      "name": "n",
+      "type": "file",
+      "size": null,
+      "modifiedAt": null
+     }
+    ]
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.list",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a",
+     "options": {}
+    }
+   }
+  ],
+  "result": [
+   {
+    "id": "/r/a/x",
+    "name": "x",
+    "type": "file",
+    "size": 3,
+    "modifiedAt": 9
+   },
+   {
+    "id": "/r/a/d",
+    "name": "d",
+    "type": "folder",
+    "children": [
+     {
+      "id": "/r/a/d/y",
+      "name": "y",
+      "type": "file"
+     }
+    ]
+   },
+   {
+    "id": "/r/a/z",
+    "name": "z",
+    "type": "folder"
+   },
+   {
+    "id": "/r/a/n",
+    "name": "n",
+    "type": "file"
+   }
+  ],
+  "error": null
+ },
+ {
+  "name": "listEntries options",
+  "verb": "listEntries",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r",
+   "depth": 2,
+   "foldersOnly": true,
+   "extra": 1
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "ok": []
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.list",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a",
+     "options": {
+      "depth": 2,
+      "foldersOnly": true
+     }
+    }
+   }
+  ],
+  "result": [],
+  "error": null
+ },
+ {
+  "name": "listEntries root",
+  "verb": "listEntries",
+  "isolated": true,
+  "params": {
+   "path": "/r",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "ok": [
+     {
+      "id": "top",
+      "name": "top",
+      "type": "file"
+     }
+    ]
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.list",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "",
+     "options": {}
+    }
+   }
+  ],
+  "result": [
+   {
+    "id": "/r/top",
+    "name": "top",
+    "type": "file"
+   }
+  ],
+  "error": null
+ },
+ {
+  "name": "listEntries normalized",
+  "verb": "listEntries",
+  "isolated": true,
+  "params": {
+   "path": "/r/./b/../a/",
+   "basePath": "/r//"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "ok": []
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.list",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a",
+     "options": {}
+    }
+   }
+  ],
+  "result": [],
+  "error": null
+ },
+ {
+  "name": "listEntries escapes",
+  "verb": "listEntries",
+  "isolated": true,
+  "params": {
+   "path": "/other/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   }
+  ],
+  "result": null,
+  "error": "local_folder_path_escapes_folder"
+ },
+ {
+  "name": "listEntries dotdot escapes",
+  "verb": "listEntries",
+  "isolated": true,
+  "params": {
+   "path": "/r/../x",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   }
+  ],
+  "result": null,
+  "error": "local_folder_path_escapes_folder"
+ },
+ {
+  "name": "listEntries sibling prefix escapes",
+  "verb": "listEntries",
+  "isolated": true,
+  "params": {
+   "path": "/rr/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   }
+  ],
+  "result": null,
+  "error": "local_folder_path_escapes_folder"
+ },
+ {
+  "name": "listEntries relative path",
+  "verb": "listEntries",
+  "isolated": true,
+  "params": {
+   "path": "a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   }
+  ],
+  "result": null,
+  "error": "local_folder_path_must_be_absolute"
+ },
+ {
+  "name": "listEntries relative base",
+  "verb": "listEntries",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   }
+  ],
+  "result": null,
+  "error": "local_folder_path_must_be_absolute"
+ },
+ {
+  "name": "listEntries nul",
+  "verb": "listEntries",
+  "isolated": true,
+  "params": {
+   "path": "/r/a\u0000",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   }
+  ],
+  "result": null,
+  "error": "local_folder_path_must_be_absolute"
+ },
+ {
+  "name": "listEntries open fails",
+  "verb": "listEntries",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "err": "no grant"
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   }
+  ],
+  "result": null,
+  "error": "no grant"
+ },
+ {
+  "name": "listEntries error",
+  "verb": "listEntries",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "err": "denied"
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.list",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a",
+     "options": {}
+    }
+   }
+  ],
+  "result": null,
+  "error": "denied"
+ },
+ {
+  "name": "listEntries open without grant id",
+  "verb": "listEntries",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "capabilities": {}
+    }
+   },
+   {
+    "ok": []
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.list",
+    "params": {
+     "profileId": "folder-root",
+     "path": "a",
+     "options": {}
+    }
+   }
+  ],
+  "result": [],
+  "error": null
+ },
+ {
+  "name": "listEntries not array",
+  "verb": "listEntries",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "ok": "nope"
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.list",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a",
+     "options": {}
+    }
+   }
+  ],
+  "result": null,
+  "error": "raw.flatMap is not a function"
+ },
+ {
+  "name": "readFile",
+  "verb": "readFile",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "ok": "text"
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.readText",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a"
+    }
+   }
+  ],
+  "result": {
+   "content": "text"
+  },
+  "error": null
+ },
+ {
+  "name": "readFile extra key",
+  "verb": "readFile",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r",
+   "extra": 1
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "ok": "text"
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.readText",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a"
+    }
+   }
+  ],
+  "result": {
+   "content": "text"
+  },
+  "error": null
+ },
+ {
+  "name": "readFile escapes",
+  "verb": "readFile",
+  "isolated": true,
+  "params": {
+   "path": "/x",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   }
+  ],
+  "result": null,
+  "error": "local_folder_path_escapes_folder"
+ },
+ {
+  "name": "readFile error",
+  "verb": "readFile",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "err": "readFile failed"
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.readText",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a"
+    }
+   }
+  ],
+  "result": null,
+  "error": "readFile failed"
+ },
+ {
+  "name": "readFileBase64",
+  "verb": "readFileBase64",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "ok": "AAEC"
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.readBinary",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a"
+    }
+   }
+  ],
+  "result": "AAEC",
+  "error": null
+ },
+ {
+  "name": "readFileBase64 extra key",
+  "verb": "readFileBase64",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r",
+   "extra": 1
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "ok": "AAEC"
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.readBinary",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a"
+    }
+   }
+  ],
+  "result": "AAEC",
+  "error": null
+ },
+ {
+  "name": "readFileBase64 escapes",
+  "verb": "readFileBase64",
+  "isolated": true,
+  "params": {
+   "path": "/x",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   }
+  ],
+  "result": null,
+  "error": "local_folder_path_escapes_folder"
+ },
+ {
+  "name": "readFileBase64 error",
+  "verb": "readFileBase64",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "err": "readFileBase64 failed"
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.readBinary",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a"
+    }
+   }
+  ],
+  "result": null,
+  "error": "readFileBase64 failed"
+ },
+ {
+  "name": "stat",
+  "verb": "stat",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "ok": {
+     "size": 3,
+     "isDir": false
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.stat",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a"
+    }
+   }
+  ],
+  "result": {
+   "size": 3,
+   "isDir": false
+  },
+  "error": null
+ },
+ {
+  "name": "stat extra key",
+  "verb": "stat",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r",
+   "extra": 1
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "ok": {
+     "size": 3,
+     "isDir": false
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.stat",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a"
+    }
+   }
+  ],
+  "result": {
+   "size": 3,
+   "isDir": false
+  },
+  "error": null
+ },
+ {
+  "name": "stat escapes",
+  "verb": "stat",
+  "isolated": true,
+  "params": {
+   "path": "/x",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   }
+  ],
+  "result": null,
+  "error": "local_folder_path_escapes_folder"
+ },
+ {
+  "name": "stat error",
+  "verb": "stat",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "err": "stat failed"
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.stat",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a"
+    }
+   }
+  ],
+  "result": null,
+  "error": "stat failed"
+ },
+ {
+  "name": "gitIgnoredPaths",
+  "verb": "gitIgnoredPaths",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "ok": [
+     {
+      "id": "a/x",
+      "name": "x",
+      "type": "file",
+      "ignored": true
+     },
+     {
+      "id": "a/y",
+      "name": "y",
+      "type": "file"
+     },
+     {
+      "id": "a/g",
+      "name": "g",
+      "type": "folder",
+      "ignored": true
+     }
+    ]
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.list",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a",
+     "options": {
+      "markIgnored": true
+     }
+    }
+   }
+  ],
+  "result": [
+   "x",
+   "g"
+  ],
+  "error": null
+ },
+ {
+  "name": "gitIgnoredPaths extra key",
+  "verb": "gitIgnoredPaths",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r",
+   "extra": 1
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "ok": [
+     {
+      "id": "a/x",
+      "name": "x",
+      "type": "file",
+      "ignored": true
+     },
+     {
+      "id": "a/y",
+      "name": "y",
+      "type": "file"
+     },
+     {
+      "id": "a/g",
+      "name": "g",
+      "type": "folder",
+      "ignored": true
+     }
+    ]
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.list",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a",
+     "options": {
+      "markIgnored": true
+     }
+    }
+   }
+  ],
+  "result": [
+   "x",
+   "g"
+  ],
+  "error": null
+ },
+ {
+  "name": "gitIgnoredPaths escapes",
+  "verb": "gitIgnoredPaths",
+  "isolated": true,
+  "params": {
+   "path": "/x",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   }
+  ],
+  "result": null,
+  "error": "local_folder_path_escapes_folder"
+ },
+ {
+  "name": "gitIgnoredPaths error",
+  "verb": "gitIgnoredPaths",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "err": "gitIgnoredPaths failed"
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.list",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a",
+     "options": {
+      "markIgnored": true
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": "gitIgnoredPaths failed"
+ },
+ {
+  "name": "createFile",
+  "verb": "createFile",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "ok": "text"
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.writeText",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a",
+     "content": "",
+     "overwrite": false
+    }
+   }
+  ],
+  "result": null,
+  "error": null
+ },
+ {
+  "name": "createFile extra key",
+  "verb": "createFile",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r",
+   "extra": 1
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "ok": "text"
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.writeText",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a",
+     "content": "",
+     "overwrite": false
+    }
+   }
+  ],
+  "result": null,
+  "error": null
+ },
+ {
+  "name": "createFile escapes",
+  "verb": "createFile",
+  "isolated": true,
+  "params": {
+   "path": "/x",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   }
+  ],
+  "result": null,
+  "error": "local_folder_path_escapes_folder"
+ },
+ {
+  "name": "createFile error",
+  "verb": "createFile",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "err": "createFile failed"
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.writeText",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a",
+     "content": "",
+     "overwrite": false
+    }
+   }
+  ],
+  "result": null,
+  "error": "createFile failed"
+ },
+ {
+  "name": "createFolder",
+  "verb": "createFolder",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "ok": "text"
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.mkdir",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a"
+    }
+   }
+  ],
+  "result": null,
+  "error": null
+ },
+ {
+  "name": "createFolder extra key",
+  "verb": "createFolder",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r",
+   "extra": 1
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "ok": "text"
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.mkdir",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a"
+    }
+   }
+  ],
+  "result": null,
+  "error": null
+ },
+ {
+  "name": "createFolder escapes",
+  "verb": "createFolder",
+  "isolated": true,
+  "params": {
+   "path": "/x",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   }
+  ],
+  "result": null,
+  "error": "local_folder_path_escapes_folder"
+ },
+ {
+  "name": "createFolder error",
+  "verb": "createFolder",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "err": "createFolder failed"
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.mkdir",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a"
+    }
+   }
+  ],
+  "result": null,
+  "error": "createFolder failed"
+ },
+ {
+  "name": "delete",
+  "verb": "delete",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "ok": "text"
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.delete",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a",
+     "options": {
+      "directory": false
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": null
+ },
+ {
+  "name": "delete extra key",
+  "verb": "delete",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r",
+   "extra": 1
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "ok": "text"
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.delete",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a",
+     "options": {
+      "directory": false
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": null
+ },
+ {
+  "name": "delete escapes",
+  "verb": "delete",
+  "isolated": true,
+  "params": {
+   "path": "/x",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   }
+  ],
+  "result": null,
+  "error": "local_folder_path_escapes_folder"
+ },
+ {
+  "name": "delete error",
+  "verb": "delete",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "err": "delete failed"
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.delete",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a",
+     "options": {
+      "directory": false
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": "delete failed"
+ },
+ {
+  "name": "writeFile",
+  "verb": "writeFile",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r",
+   "content": "hi"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "ok": null
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.writeText",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a",
+     "content": "hi",
+     "overwrite": true
+    }
+   }
+  ],
+  "result": null,
+  "error": null
+ },
+ {
+  "name": "writeFile error",
+  "verb": "writeFile",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r",
+   "content": ""
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "err": "ro"
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.writeText",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a",
+     "content": "",
+     "overwrite": true
+    }
+   }
+  ],
+  "result": null,
+  "error": "ro"
+ },
+ {
+  "name": "writeBinary",
+  "verb": "writeBinary",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r",
+   "data": [
+    1,
+    2,
+    255,
+    256,
+    -1,
+    1.9,
+    300
+   ]
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "ok": null
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.writeBinary",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a",
+     "dataBase64": "AQL/AP8BLA==",
+     "overwrite": true
+    }
+   }
+  ],
+  "result": null,
+  "error": null
+ },
+ {
+  "name": "writeBinary error",
+  "verb": "writeBinary",
+  "isolated": true,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r",
+   "data": []
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "err": "full"
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.writeBinary",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a",
+     "dataBase64": "",
+     "overwrite": true
+    }
+   }
+  ],
+  "result": null,
+  "error": "full"
+ },
+ {
+  "name": "rename",
+  "verb": "rename",
+  "isolated": true,
+  "params": {
+   "oldPath": "/r/a",
+   "newPath": "/r/b",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "ok": null
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.rename",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a",
+     "to": "b"
+    }
+   }
+  ],
+  "result": null,
+  "error": null
+ },
+ {
+  "name": "rename new escapes",
+  "verb": "rename",
+  "isolated": true,
+  "params": {
+   "oldPath": "/r/a",
+   "newPath": "/x/b",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   }
+  ],
+  "result": null,
+  "error": "local_folder_path_escapes_folder"
+ },
+ {
+  "name": "rename error",
+  "verb": "rename",
+  "isolated": true,
+  "params": {
+   "oldPath": "/r/a",
+   "newPath": "/r/b",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "err": "exists"
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.rename",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "a",
+     "to": "b"
+    }
+   }
+  ],
+  "result": null,
+  "error": "exists"
+ },
+ {
+  "name": "copyFiles",
+  "verb": "copyFiles",
+  "isolated": true,
+  "params": {
+   "sources": [
+    "/r/a",
+    "/r/b"
+   ],
+   "destDir": "/r/d",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "ok": [
+     "d/a",
+     "d/b"
+    ]
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.copyInto",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "d",
+     "sources": [
+      "a",
+      "b"
+     ]
+    }
+   }
+  ],
+  "result": [
+   "/r/d/a",
+   "/r/d/b"
+  ],
+  "error": null
+ },
+ {
+  "name": "copyFiles root dest",
+  "verb": "copyFiles",
+  "isolated": true,
+  "params": {
+   "sources": [],
+   "destDir": "/r",
+   "basePath": "/r",
+   "extra": true
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "ok": [
+     ""
+    ]
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.copyInto",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "",
+     "sources": []
+    }
+   }
+  ],
+  "result": [
+   "/r"
+  ],
+  "error": null
+ },
+ {
+  "name": "copyFiles source escapes",
+  "verb": "copyFiles",
+  "isolated": true,
+  "params": {
+   "sources": [
+    "/x/a"
+   ],
+   "destDir": "/r/d",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   }
+  ],
+  "result": null,
+  "error": "local_folder_path_escapes_folder"
+ },
+ {
+  "name": "copyFiles dest escapes",
+  "verb": "copyFiles",
+  "isolated": true,
+  "params": {
+   "sources": [
+    "/r/a"
+   ],
+   "destDir": "/x",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   }
+  ],
+  "result": null,
+  "error": "local_folder_path_escapes_folder"
+ },
+ {
+  "name": "copyFiles error",
+  "verb": "copyFiles",
+  "isolated": true,
+  "params": {
+   "sources": [
+    "/r/a"
+   ],
+   "destDir": "/r/d",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "err": "copyFiles failed"
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.copyInto",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "d",
+     "sources": [
+      "a"
+     ]
+    }
+   }
+  ],
+  "result": null,
+  "error": "copyFiles failed"
+ },
+ {
+  "name": "copyFiles not array",
+  "verb": "copyFiles",
+  "isolated": true,
+  "params": {
+   "sources": [
+    "/r/a"
+   ],
+   "destDir": "/r/d",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "ok": "no"
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.copyInto",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "d",
+     "sources": [
+      "a"
+     ]
+    }
+   }
+  ],
+  "result": null,
+  "error": "created.map is not a function"
+ },
+ {
+  "name": "moveFiles",
+  "verb": "moveFiles",
+  "isolated": true,
+  "params": {
+   "sources": [
+    "/r/a",
+    "/r/b"
+   ],
+   "destDir": "/r/d",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "ok": [
+     "d/a",
+     "d/b"
+    ]
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.moveInto",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "d",
+     "sources": [
+      "a",
+      "b"
+     ]
+    }
+   }
+  ],
+  "result": [
+   "/r/d/a",
+   "/r/d/b"
+  ],
+  "error": null
+ },
+ {
+  "name": "moveFiles root dest",
+  "verb": "moveFiles",
+  "isolated": true,
+  "params": {
+   "sources": [],
+   "destDir": "/r",
+   "basePath": "/r",
+   "extra": true
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "ok": [
+     ""
+    ]
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.moveInto",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "",
+     "sources": []
+    }
+   }
+  ],
+  "result": [
+   "/r"
+  ],
+  "error": null
+ },
+ {
+  "name": "moveFiles source escapes",
+  "verb": "moveFiles",
+  "isolated": true,
+  "params": {
+   "sources": [
+    "/x/a"
+   ],
+   "destDir": "/r/d",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   }
+  ],
+  "result": null,
+  "error": "local_folder_path_escapes_folder"
+ },
+ {
+  "name": "moveFiles dest escapes",
+  "verb": "moveFiles",
+  "isolated": true,
+  "params": {
+   "sources": [
+    "/r/a"
+   ],
+   "destDir": "/x",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   }
+  ],
+  "result": null,
+  "error": "local_folder_path_escapes_folder"
+ },
+ {
+  "name": "moveFiles error",
+  "verb": "moveFiles",
+  "isolated": true,
+  "params": {
+   "sources": [
+    "/r/a"
+   ],
+   "destDir": "/r/d",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "err": "moveFiles failed"
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.moveInto",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "d",
+     "sources": [
+      "a"
+     ]
+    }
+   }
+  ],
+  "result": null,
+  "error": "moveFiles failed"
+ },
+ {
+  "name": "moveFiles not array",
+  "verb": "moveFiles",
+  "isolated": true,
+  "params": {
+   "sources": [
+    "/r/a"
+   ],
+   "destDir": "/r/d",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "rootGrantId": "G1",
+     "capabilities": {
+      "provider": "local",
+      "stat": true,
+      "copyMove": true,
+      "search": true,
+      "searchFilters": true,
+      "createOnly": true
+     }
+    }
+   },
+   {
+    "ok": "no"
+   }
+  ],
+  "calls": [
+   {
+    "op": "resourceFiles.open",
+    "params": {
+     "profileId": "folder-root"
+    }
+   },
+   {
+    "op": "resourceFiles.moveInto",
+    "params": {
+     "profileId": "folder-root",
+     "rootGrantId": "G1",
+     "path": "d",
+     "sources": [
+      "a"
+     ]
+    }
+   }
+  ],
+  "result": null,
+  "error": "moved.map is not a function"
+ },
+ {
+  "name": "clipboardCopyFiles",
+  "verb": "clipboardCopyFiles",
+  "isolated": false,
+  "params": {
+   "paths": [
+    "/r/a"
+   ]
+  },
+  "replies": [
+   {
+    "ok": null
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_clipboard_copy_files",
+     "args": {
+      "paths": [
+       "/r/a"
+      ]
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": null
+ },
+ {
+  "name": "clipboardCopyFiles error",
+  "verb": "clipboardCopyFiles",
+  "isolated": false,
+  "params": {
+   "paths": []
+  },
+  "replies": [
+   {
+    "err": "no clipboard"
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_clipboard_copy_files",
+     "args": {
+      "paths": []
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": "no clipboard"
+ },
+ {
+  "name": "openWith min",
+  "verb": "openWith",
+  "isolated": false,
+  "params": {
+   "path": "/r/a"
+  },
+  "replies": [
+   {
+    "ok": null
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_open_with_app",
+     "args": {
+      "path": "/r/a"
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": null
+ },
+ {
+  "name": "openWith appId",
+  "verb": "openWith",
+  "isolated": false,
+  "params": {
+   "path": "/r/a",
+   "appId": "com.x"
+  },
+  "replies": [
+   {
+    "ok": null
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_open_with_app",
+     "args": {
+      "path": "/r/a",
+      "appId": "com.x"
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": null
+ },
+ {
+  "name": "openWith error",
+  "verb": "openWith",
+  "isolated": false,
+  "params": {
+   "path": "/r/a"
+  },
+  "replies": [
+   {
+    "err": "no app"
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_open_with_app",
+     "args": {
+      "path": "/r/a"
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": "no app"
+ },
+ {
+  "name": "updateResource min",
+  "verb": "updateResource",
+  "isolated": false,
+  "params": {
+   "id": "R1"
+  },
+  "replies": [
+   {
+    "ok": {
+     "id": "R1"
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_update_resource",
+     "args": {
+      "id": "R1",
+      "params": {}
+     }
+    }
+   }
+  ],
+  "result": {
+   "id": "R1"
+  },
+  "error": null
+ },
+ {
+  "name": "updateResource passthrough",
+  "verb": "updateResource",
+  "isolated": false,
+  "params": {
+   "id": "R1",
+   "name": "N",
+   "configJson": "{}",
+   "nested": {
+    "a": [
+     1
+    ]
+   }
+  },
+  "replies": [
+   {
+    "ok": null
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_update_resource",
+     "args": {
+      "id": "R1",
+      "params": {
+       "name": "N",
+       "configJson": "{}",
+       "nested": {
+        "a": [
+         1
+        ]
+       }
+      }
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": null
+ },
+ {
+  "name": "updateResource error",
+  "verb": "updateResource",
+  "isolated": false,
+  "params": {
+   "id": "R1",
+   "name": "N"
+  },
+  "replies": [
+   {
+    "err": "nope"
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_update_resource",
+     "args": {
+      "id": "R1",
+      "params": {
+       "name": "N"
+      }
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": "nope"
+ },
+ {
+  "name": "setCache",
+  "verb": "setCache",
+  "isolated": false,
+  "params": {
+   "key": "k",
+   "value": "v"
+  },
+  "replies": [
+   {
+    "ok": null
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_appcache_set",
+     "args": {
+      "key": "k",
+      "value": "v"
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": null
+ },
+ {
+  "name": "setCache passthrough",
+  "verb": "setCache",
+  "isolated": false,
+  "params": {
+   "key": "k",
+   "value": "v",
+   "extra": 1
+  },
+  "replies": [
+   {
+    "ok": null
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_appcache_set",
+     "args": {
+      "key": "k",
+      "value": "v",
+      "extra": 1
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": null
+ },
+ {
+  "name": "setCache error",
+  "verb": "setCache",
+  "isolated": false,
+  "params": {
+   "key": "k",
+   "value": "v"
+  },
+  "replies": [
+   {
+    "err": "full"
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_appcache_set",
+     "args": {
+      "key": "k",
+      "value": "v"
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": "full"
+ },
+ {
+  "name": "resourceContentChanged",
+  "verb": "resourceContentChanged",
+  "isolated": true,
+  "params": {
+   "resourceId": "R1",
+   "x": 1
+  },
+  "replies": [
+   {
+    "ok": {
+     "bindingRef": "B1"
+    }
+   },
+   {
+    "ok": null
+   }
+  ],
+  "calls": [
+   {
+    "op": "session.bindCurrent",
+    "params": {}
+   },
+   {
+    "op": "resource.notifyContentChanged",
+    "params": {
+     "resourceId": "R1",
+     "bindingRef": "B1"
+    }
+   }
+  ],
+  "result": null,
+  "error": null
+ },
+ {
+  "name": "resourceContentChanged bind fails",
+  "verb": "resourceContentChanged",
+  "isolated": true,
+  "params": {
+   "resourceId": "R1"
+  },
+  "replies": [
+   {
+    "err": "no binding"
+   }
+  ],
+  "calls": [
+   {
+    "op": "session.bindCurrent",
+    "params": {}
+   }
+  ],
+  "result": null,
+  "error": "no binding"
+ },
+ {
+  "name": "resourceContentChanged error",
+  "verb": "resourceContentChanged",
+  "isolated": true,
+  "params": {
+   "resourceId": "R1"
+  },
+  "replies": [
+   {
+    "ok": {
+     "bindingRef": "B1"
+    }
+   },
+   {
+    "err": "gone"
+   }
+  ],
+  "calls": [
+   {
+    "op": "session.bindCurrent",
+    "params": {}
+   },
+   {
+    "op": "resource.notifyContentChanged",
+    "params": {
+     "resourceId": "R1",
+     "bindingRef": "B1"
+    }
+   }
+  ],
+  "result": null,
+  "error": "gone"
+ },
+ {
+  "name": "ctx rootPath",
+  "verb": "getResourceContext",
+  "isolated": false,
+  "params": {
+   "resourceId": "R1"
+  },
+  "replies": [
+   {
+    "ok": {
+     "id": "R1",
+     "name": "Docs",
+     "configJson": "{\"rootPath\":\"/r\"}"
+    }
+   },
+   {
+    "ok": [
+     {
+      "name": "a.txt",
+      "entry_type": "file",
+      "size": 10,
+      "modified_at": 5
+     },
+     {
+      "name": "sub",
+      "entry_type": "folder",
+      "size": null,
+      "modified_at": 9
+     },
+     {
+      "name": "b|c\nd",
+      "entry_type": "file",
+      "size": 3,
+      "modified_at": 7
+     }
+    ]
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_get_resource",
+     "args": {
+      "id": "R1"
+     }
+    }
+   },
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_list_entries",
+     "args": {
+      "path": "",
+      "basePath": "/r",
+      "depth": 1
+     }
+    }
+   }
+  ],
+  "result": {
+   "markdown": "# Local Folder\n\n- **Resource:** `R1`\n- **Name:** Docs\n- **Folder path:** `/r`\n\n- **Top-level files:** 2\n- **Top-level folders:** 1\n\n## Recently modified\n\n| name | type | size |\n|---|---|---|\n| sub | folder | — |\n| b\\|c d | file | 3 |\n| a.txt | file | 10 |\n"
+  },
+  "error": null
+ },
+ {
+  "name": "ctx folderPath",
+  "verb": "getResourceContext",
+  "isolated": false,
+  "params": {
+   "resourceId": "R1"
+  },
+  "replies": [
+   {
+    "ok": {
+     "id": "R1",
+     "name": "Docs",
+     "configJson": "{\"folderPath\":\"/f\"}"
+    }
+   },
+   {
+    "ok": [
+     {
+      "name": "a",
+      "entry_type": "file",
+      "size": 1,
+      "modified_at": 1
+     }
+    ]
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_get_resource",
+     "args": {
+      "id": "R1"
+     }
+    }
+   },
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_list_entries",
+     "args": {
+      "path": "",
+      "basePath": "/f",
+      "depth": 1
+     }
+    }
+   }
+  ],
+  "result": {
+   "markdown": "# Local Folder\n\n- **Resource:** `R1`\n- **Name:** Docs\n- **Folder path:** `/f`\n\n- **Top-level files:** 1\n- **Top-level folders:** 0\n\n## Recently modified\n\n| name | type | size |\n|---|---|---|\n| a | file | 1 |\n"
+  },
+  "error": null
+ },
+ {
+  "name": "ctx empty rootPath",
+  "verb": "getResourceContext",
+  "isolated": false,
+  "params": {
+   "resourceId": "R1"
+  },
+  "replies": [
+   {
+    "ok": {
+     "id": "R1",
+     "name": "Docs",
+     "configJson": "{\"rootPath\":\"\",\"folderPath\":\"/f\"}"
+    }
+   },
+   {
+    "ok": []
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_get_resource",
+     "args": {
+      "id": "R1"
+     }
+    }
+   }
+  ],
+  "result": {
+   "markdown": "# Local Folder\n\n- **Resource:** `R1`\n- **Name:** Docs\n- **Folder path:** _(unresolved)_\n\n"
+  },
+  "error": null
+ },
+ {
+  "name": "ctx null rootPath, null entries",
+  "verb": "getResourceContext",
+  "isolated": false,
+  "params": {
+   "resourceId": "R1"
+  },
+  "replies": [
+   {
+    "ok": {
+     "id": "R1",
+     "name": "Docs",
+     "configJson": "{\"rootPath\":null,\"folderPath\":\"/f\"}"
+    }
+   },
+   {
+    "ok": null
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_get_resource",
+     "args": {
+      "id": "R1"
+     }
+    }
+   },
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_list_entries",
+     "args": {
+      "path": "",
+      "basePath": "/f",
+      "depth": 1
+     }
+    }
+   }
+  ],
+  "result": {
+   "markdown": "# Local Folder\n\n- **Resource:** `R1`\n- **Name:** Docs\n- **Folder path:** `/f`\n\n- **Top-level files:** 0\n- **Top-level folders:** 0\n\n_(folder is empty or unreadable)_\n"
+  },
+  "error": null
+ },
+ {
+  "name": "ctx empty folder",
+  "verb": "getResourceContext",
+  "isolated": false,
+  "params": {
+   "resourceId": "R1"
+  },
+  "replies": [
+   {
+    "ok": {
+     "id": "R1",
+     "name": "Docs",
+     "configJson": "{\"rootPath\":\"/r\"}"
+    }
+   },
+   {
+    "ok": []
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_get_resource",
+     "args": {
+      "id": "R1"
+     }
+    }
+   },
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_list_entries",
+     "args": {
+      "path": "",
+      "basePath": "/r",
+      "depth": 1
+     }
+    }
+   }
+  ],
+  "result": {
+   "markdown": "# Local Folder\n\n- **Resource:** `R1`\n- **Name:** Docs\n- **Folder path:** `/r`\n\n- **Top-level files:** 0\n- **Top-level folders:** 0\n\n_(folder is empty or unreadable)_\n"
+  },
+  "error": null
+ },
+ {
+  "name": "ctx no modified_at",
+  "verb": "getResourceContext",
+  "isolated": false,
+  "params": {
+   "resourceId": "R1"
+  },
+  "replies": [
+   {
+    "ok": {
+     "id": "R1",
+     "name": "Docs",
+     "configJson": "{\"rootPath\":\"/r\"}"
+    }
+   },
+   {
+    "ok": [
+     {
+      "name": "nomod",
+      "entry_type": "file",
+      "size": 1
+     }
+    ]
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_get_resource",
+     "args": {
+      "id": "R1"
+     }
+    }
+   },
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_list_entries",
+     "args": {
+      "path": "",
+      "basePath": "/r",
+      "depth": 1
+     }
+    }
+   }
+  ],
+  "result": {
+   "markdown": "# Local Folder\n\n- **Resource:** `R1`\n- **Name:** Docs\n- **Folder path:** `/r`\n\n- **Top-level files:** 1\n- **Top-level folders:** 0\n\n"
+  },
+  "error": null
+ },
+ {
+  "name": "ctx more than ten",
+  "verb": "getResourceContext",
+  "isolated": false,
+  "params": {
+   "resourceId": "R1"
+  },
+  "replies": [
+   {
+    "ok": {
+     "id": "R1",
+     "name": "Docs",
+     "configJson": "{\"rootPath\":\"/r\"}"
+    }
+   },
+   {
+    "ok": [
+     {
+      "name": "f0",
+      "entry_type": "file",
+      "modified_at": 100
+     },
+     {
+      "name": "f1",
+      "entry_type": "folder",
+      "size": 1,
+      "modified_at": 1
+     },
+     {
+      "name": "f2",
+      "entry_type": "file",
+      "size": 2,
+      "modified_at": 2
+     },
+     {
+      "name": "f3",
+      "entry_type": "folder",
+      "modified_at": 3
+     },
+     {
+      "name": "f4",
+      "entry_type": "file",
+      "size": 4,
+      "modified_at": 100
+     },
+     {
+      "name": "f5",
+      "entry_type": "folder",
+      "size": 5,
+      "modified_at": 5
+     },
+     {
+      "name": "f6",
+      "entry_type": "file",
+      "modified_at": 6
+     },
+     {
+      "name": "f7",
+      "entry_type": "folder",
+      "size": 7,
+      "modified_at": 7
+     },
+     {
+      "name": "f8",
+      "entry_type": "file",
+      "size": 8,
+      "modified_at": 100
+     },
+     {
+      "name": "f9",
+      "entry_type": "folder",
+      "modified_at": 9
+     },
+     {
+      "name": "f10",
+      "entry_type": "file",
+      "size": 10,
+      "modified_at": 10
+     },
+     {
+      "name": "f11",
+      "entry_type": "folder",
+      "size": 11,
+      "modified_at": 11
+     },
+     {
+      "name": "f12",
+      "entry_type": "file",
+      "modified_at": 100
+     }
+    ]
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_get_resource",
+     "args": {
+      "id": "R1"
+     }
+    }
+   },
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_list_entries",
+     "args": {
+      "path": "",
+      "basePath": "/r",
+      "depth": 1
+     }
+    }
+   }
+  ],
+  "result": {
+   "markdown": "# Local Folder\n\n- **Resource:** `R1`\n- **Name:** Docs\n- **Folder path:** `/r`\n\n- **Top-level files:** 7\n- **Top-level folders:** 6\n\n## Recently modified\n\n| name | type | size |\n|---|---|---|\n| f0 | file | — |\n| f4 | file | 4 |\n| f8 | file | 8 |\n| f12 | file | — |\n| f11 | folder | 11 |\n| f10 | file | 10 |\n| f9 | folder | — |\n| f7 | folder | 7 |\n| f6 | file | — |\n| f5 | folder | 5 |\n"
+  },
+  "error": null
+ },
+ {
+  "name": "ctx unnamed and size 0",
+  "verb": "getResourceContext",
+  "isolated": false,
+  "params": {
+   "resourceId": "R1"
+  },
+  "replies": [
+   {
+    "ok": {
+     "id": "R1",
+     "name": "Docs",
+     "configJson": "{\"rootPath\":\"/r\"}"
+    }
+   },
+   {
+    "ok": [
+     {
+      "name": "",
+      "entry_type": "file",
+      "size": 1,
+      "modified_at": 2
+     },
+     {
+      "modified_at": 3
+     },
+     {
+      "name": null,
+      "entry_type": "file",
+      "size": 0,
+      "modified_at": 1
+     }
+    ]
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_get_resource",
+     "args": {
+      "id": "R1"
+     }
+    }
+   },
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_list_entries",
+     "args": {
+      "path": "",
+      "basePath": "/r",
+      "depth": 1
+     }
+    }
+   }
+  ],
+  "result": {
+   "markdown": "# Local Folder\n\n- **Resource:** `R1`\n- **Name:** Docs\n- **Folder path:** `/r`\n\n- **Top-level files:** 2\n- **Top-level folders:** 0\n\n## Recently modified\n\n| name | type | size |\n|---|---|---|\n| (unnamed) | ? | — |\n| (unnamed) | file | 1 |\n| (unnamed) | file | 0 |\n"
+  },
+  "error": null
+ },
+ {
+  "name": "ctx null entry",
+  "verb": "getResourceContext",
+  "isolated": false,
+  "params": {
+   "resourceId": "R1"
+  },
+  "replies": [
+   {
+    "ok": {
+     "id": "R1",
+     "name": "Docs",
+     "configJson": "{\"rootPath\":\"/r\"}"
+    }
+   },
+   {
+    "ok": [
+     {
+      "name": "a",
+      "entry_type": "file",
+      "size": 1,
+      "modified_at": 2
+     },
+     null
+    ]
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_get_resource",
+     "args": {
+      "id": "R1"
+     }
+    }
+   },
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_list_entries",
+     "args": {
+      "path": "",
+      "basePath": "/r",
+      "depth": 1
+     }
+    }
+   }
+  ],
+  "result": {
+   "markdown": "# Local Folder\n\n- **Resource:** `R1`\n- **Name:** Docs\n- **Folder path:** `/r`\n\n_(unable to list folder contents)_\n"
+  },
+  "error": null
+ },
+ {
+  "name": "ctx numeric name",
+  "verb": "getResourceContext",
+  "isolated": false,
+  "params": {
+   "resourceId": "R1"
+  },
+  "replies": [
+   {
+    "ok": {
+     "id": "R1",
+     "name": "Docs",
+     "configJson": "{\"rootPath\":\"/r\"}"
+    }
+   },
+   {
+    "ok": [
+     {
+      "name": 5,
+      "entry_type": "file",
+      "size": 1,
+      "modified_at": 2
+     }
+    ]
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_get_resource",
+     "args": {
+      "id": "R1"
+     }
+    }
+   },
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_list_entries",
+     "args": {
+      "path": "",
+      "basePath": "/r",
+      "depth": 1
+     }
+    }
+   }
+  ],
+  "result": {
+   "markdown": "# Local Folder\n\n- **Resource:** `R1`\n- **Name:** Docs\n- **Folder path:** `/r`\n\n- **Top-level files:** 1\n- **Top-level folders:** 0\n\n## Recently modified\n\n| name | type | size |\n|---|---|---|\n_(unable to list folder contents)_\n"
+  },
+  "error": null
+ },
+ {
+  "name": "ctx array name after a row",
+  "verb": "getResourceContext",
+  "isolated": false,
+  "params": {
+   "resourceId": "R1"
+  },
+  "replies": [
+   {
+    "ok": {
+     "id": "R1",
+     "name": "Docs",
+     "configJson": "{\"rootPath\":\"/r\"}"
+    }
+   },
+   {
+    "ok": [
+     {
+      "name": "a",
+      "entry_type": "file",
+      "size": 1,
+      "modified_at": 2
+     },
+     {
+      "name": [
+       "x"
+      ],
+      "entry_type": "file",
+      "size": 1,
+      "modified_at": 1
+     }
+    ]
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_get_resource",
+     "args": {
+      "id": "R1"
+     }
+    }
+   },
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_list_entries",
+     "args": {
+      "path": "",
+      "basePath": "/r",
+      "depth": 1
+     }
+    }
+   }
+  ],
+  "result": {
+   "markdown": "# Local Folder\n\n- **Resource:** `R1`\n- **Name:** Docs\n- **Folder path:** `/r`\n\n- **Top-level files:** 2\n- **Top-level folders:** 0\n\n## Recently modified\n\n| name | type | size |\n|---|---|---|\n| a | file | 1 |\n_(unable to list folder contents)_\n"
+  },
+  "error": null
+ },
+ {
+  "name": "ctx object entries",
+  "verb": "getResourceContext",
+  "isolated": false,
+  "params": {
+   "resourceId": "R1"
+  },
+  "replies": [
+   {
+    "ok": {
+     "id": "R1",
+     "name": "Docs",
+     "configJson": "{\"rootPath\":\"/r\"}"
+    }
+   },
+   {
+    "ok": {
+     "not": "array"
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_get_resource",
+     "args": {
+      "id": "R1"
+     }
+    }
+   },
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_list_entries",
+     "args": {
+      "path": "",
+      "basePath": "/r",
+      "depth": 1
+     }
+    }
+   }
+  ],
+  "result": {
+   "markdown": "# Local Folder\n\n- **Resource:** `R1`\n- **Name:** Docs\n- **Folder path:** `/r`\n\n- **Top-level files:** 0\n- **Top-level folders:** 0\n\n_(folder is empty or unreadable)_\n"
+  },
+  "error": null
+ },
+ {
+  "name": "ctx list error",
+  "verb": "getResourceContext",
+  "isolated": false,
+  "params": {
+   "resourceId": "R1"
+  },
+  "replies": [
+   {
+    "ok": {
+     "id": "R1",
+     "name": "Docs",
+     "configJson": "{\"rootPath\":\"/r\"}"
+    }
+   },
+   {
+    "err": "listing failed"
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_get_resource",
+     "args": {
+      "id": "R1"
+     }
+    }
+   },
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_list_entries",
+     "args": {
+      "path": "",
+      "basePath": "/r",
+      "depth": 1
+     }
+    }
+   }
+  ],
+  "result": {
+   "markdown": "# Local Folder\n\n- **Resource:** `R1`\n- **Name:** Docs\n- **Folder path:** `/r`\n\n_(unable to list folder contents)_\n"
+  },
+  "error": null
+ },
+ {
+  "name": "ctx numeric rootPath",
+  "verb": "getResourceContext",
+  "isolated": false,
+  "params": {
+   "resourceId": "R1"
+  },
+  "replies": [
+   {
+    "ok": {
+     "id": "R1",
+     "name": "Docs",
+     "configJson": "{\"rootPath\":5}"
+    }
+   },
+   {
+    "ok": []
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_get_resource",
+     "args": {
+      "id": "R1"
+     }
+    }
+   },
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_list_entries",
+     "args": {
+      "path": "",
+      "basePath": 5,
+      "depth": 1
+     }
+    }
+   }
+  ],
+  "result": {
+   "markdown": "# Local Folder\n\n- **Resource:** `R1`\n- **Name:** Docs\n- **Folder path:** `5`\n\n- **Top-level files:** 0\n- **Top-level folders:** 0\n\n_(folder is empty or unreadable)_\n"
+  },
+  "error": null
+ },
+ {
+  "name": "ctx bad json",
+  "verb": "getResourceContext",
+  "isolated": false,
+  "params": {
+   "resourceId": "R1"
+  },
+  "replies": [
+   {
+    "ok": {
+     "id": "R1",
+     "name": "Docs",
+     "configJson": "bad json"
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_get_resource",
+     "args": {
+      "id": "R1"
+     }
+    }
+   }
+  ],
+  "result": {
+   "markdown": "# Local Folder\n\n- **Resource:** `R1`\n- **Name:** Docs\n- **Folder path:** _(unresolved)_\n\n"
+  },
+  "error": null
+ },
+ {
+  "name": "ctx json null",
+  "verb": "getResourceContext",
+  "isolated": false,
+  "params": {
+   "resourceId": "R1"
+  },
+  "replies": [
+   {
+    "ok": {
+     "id": "R1",
+     "name": "Docs",
+     "configJson": "null"
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_get_resource",
+     "args": {
+      "id": "R1"
+     }
+    }
+   }
+  ],
+  "result": {
+   "markdown": "# Local Folder\n\n- **Resource:** `R1`\n- **Name:** Docs\n- **Folder path:** _(unresolved)_\n\n"
+  },
+  "error": null
+ },
+ {
+  "name": "ctx json number",
+  "verb": "getResourceContext",
+  "isolated": false,
+  "params": {
+   "resourceId": "R1"
+  },
+  "replies": [
+   {
+    "ok": {
+     "id": "R1",
+     "name": "Docs",
+     "configJson": "5"
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_get_resource",
+     "args": {
+      "id": "R1"
+     }
+    }
+   }
+  ],
+  "result": {
+   "markdown": "# Local Folder\n\n- **Resource:** `R1`\n- **Name:** Docs\n- **Folder path:** _(unresolved)_\n\n"
+  },
+  "error": null
+ },
+ {
+  "name": "ctx bare",
+  "verb": "getResourceContext",
+  "isolated": false,
+  "params": {
+   "resourceId": "R1"
+  },
+  "replies": [
+   {
+    "ok": {
+     "id": "R1"
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_get_resource",
+     "args": {
+      "id": "R1"
+     }
+    }
+   }
+  ],
+  "result": {
+   "markdown": "# Local Folder\n\n- **Resource:** `R1`\n- **Folder path:** _(unresolved)_\n\n"
+  },
+  "error": null
+ },
+ {
+  "name": "ctx empty strings",
+  "verb": "getResourceContext",
+  "isolated": false,
+  "params": {
+   "resourceId": "R1"
+  },
+  "replies": [
+   {
+    "ok": {
+     "id": "R1",
+     "name": "",
+     "configJson": ""
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_get_resource",
+     "args": {
+      "id": "R1"
+     }
+    }
+   }
+  ],
+  "result": {
+   "markdown": "# Local Folder\n\n- **Resource:** `R1`\n- **Folder path:** _(unresolved)_\n\n"
+  },
+  "error": null
+ },
+ {
+  "name": "ctx not found",
+  "verb": "getResourceContext",
+  "isolated": false,
+  "params": {
+   "resourceId": "R1"
+  },
+  "replies": [
+   {
+    "ok": null
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_get_resource",
+     "args": {
+      "id": "R1"
+     }
+    }
+   }
+  ],
+  "result": {
+   "markdown": "# Local Folder\n\n- **Resource:** `R1`\n- **Folder path:** _(unresolved)_\n\n"
+  },
+  "error": null
+ },
+ {
+  "name": "ctx get error",
+  "verb": "getResourceContext",
+  "isolated": false,
+  "params": {
+   "resourceId": "R1"
+  },
+  "replies": [
+   {
+    "err": "boom"
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_get_resource",
+     "args": {
+      "id": "R1"
+     }
+    }
+   }
+  ],
+  "result": {
+   "markdown": "# Local Folder\n\n- **Resource:** `R1`\n- **Folder path:** _(unresolved)_\n\n"
+  },
+  "error": null
+ },
+ {
+  "name": "shared listEntries full",
+  "verb": "listEntries",
+  "isolated": false,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r",
+   "depth": 2,
+   "foldersOnly": true,
+   "resourceId": "R1"
+  },
+  "replies": [
+   {
+    "ok": [
+     {
+      "id": "/r/a/x",
+      "name": "x",
+      "type": "file",
+      "size": 3,
+      "modifiedAt": 9
+     },
+     {
+      "id": "/r/a/d",
+      "name": "d",
+      "type": "folder",
+      "children": []
+     }
+    ]
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_list_entries",
+     "args": {
+      "path": "/r/a",
+      "basePath": "/r",
+      "depth": 2,
+      "foldersOnly": true
+     }
+    }
+   }
+  ],
+  "result": [
+   {
+    "id": "/r/a/x",
+    "name": "x",
+    "type": "file",
+    "size": 3,
+    "modifiedAt": 9
+   },
+   {
+    "id": "/r/a/d",
+    "name": "d",
+    "type": "folder",
+    "children": []
+   }
+  ],
+  "error": null
+ },
+ {
+  "name": "shared listEntries minimal",
+  "verb": "listEntries",
+  "isolated": false,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": []
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_list_entries",
+     "args": {
+      "path": "/r/a",
+      "basePath": "/r"
+     }
+    }
+   }
+  ],
+  "result": [],
+  "error": null
+ },
+ {
+  "name": "shared listEntries error",
+  "verb": "listEntries",
+  "isolated": false,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r",
+   "depth": 1
+  },
+  "replies": [
+   {
+    "err": "Path traversal detected"
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_list_entries",
+     "args": {
+      "path": "/r/a",
+      "basePath": "/r",
+      "depth": 1
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": "Path traversal detected"
+ },
+ {
+  "name": "shared readFile",
+  "verb": "readFile",
+  "isolated": false,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r",
+   "resourceId": "R1"
+  },
+  "replies": [
+   {
+    "ok": {
+     "content": "hi"
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_read_file",
+     "args": {
+      "path": "/r/a",
+      "basePath": "/r"
+     }
+    }
+   }
+  ],
+  "result": {
+   "content": "hi"
+  },
+  "error": null
+ },
+ {
+  "name": "shared readFile error",
+  "verb": "readFile",
+  "isolated": false,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "err": "Cannot read file: No such file"
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_read_file",
+     "args": {
+      "path": "/r/a",
+      "basePath": "/r"
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": "Cannot read file: No such file"
+ },
+ {
+  "name": "shared readFileBase64",
+  "verb": "readFileBase64",
+  "isolated": false,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": {
+     "base64": "aGk=",
+     "mimeType": "text/plain"
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_read_file_base64",
+     "args": {
+      "path": "/r/a",
+      "basePath": "/r"
+     }
+    }
+   }
+  ],
+  "result": {
+   "base64": "aGk=",
+   "mimeType": "text/plain"
+  },
+  "error": null
+ },
+ {
+  "name": "shared readFileBase64 error",
+  "verb": "readFileBase64",
+  "isolated": false,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "err": "too large"
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_read_file_base64",
+     "args": {
+      "path": "/r/a",
+      "basePath": "/r"
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": "too large"
+ },
+ {
+  "name": "shared stat",
+  "verb": "stat",
+  "isolated": false,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r",
+   "extra": 1
+  },
+  "replies": [
+   {
+    "ok": {
+     "size": 3,
+     "isDir": false,
+     "modifiedAt": 1
+    }
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_stat",
+     "args": {
+      "path": "/r/a",
+      "basePath": "/r"
+     }
+    }
+   }
+  ],
+  "result": {
+   "size": 3,
+   "isDir": false,
+   "modifiedAt": 1
+  },
+  "error": null
+ },
+ {
+  "name": "shared stat error",
+  "verb": "stat",
+  "isolated": false,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "err": "stat failed"
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_stat",
+     "args": {
+      "path": "/r/a",
+      "basePath": "/r"
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": "stat failed"
+ },
+ {
+  "name": "shared gitIgnoredPaths",
+  "verb": "gitIgnoredPaths",
+  "isolated": false,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r",
+   "resourceId": "R1"
+  },
+  "replies": [
+   {
+    "ok": [
+     "node_modules",
+     "dist"
+    ]
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_git_ignored_paths",
+     "args": {
+      "path": "/r/a",
+      "basePath": "/r"
+     }
+    }
+   }
+  ],
+  "result": [
+   "node_modules",
+   "dist"
+  ],
+  "error": null
+ },
+ {
+  "name": "shared gitIgnoredPaths empty",
+  "verb": "gitIgnoredPaths",
+  "isolated": false,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": []
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_git_ignored_paths",
+     "args": {
+      "path": "/r/a",
+      "basePath": "/r"
+     }
+    }
+   }
+  ],
+  "result": [],
+  "error": null
+ },
+ {
+  "name": "shared gitIgnoredPaths error",
+  "verb": "gitIgnoredPaths",
+  "isolated": false,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "err": "git:read is not granted"
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_git_ignored_paths",
+     "args": {
+      "path": "/r/a",
+      "basePath": "/r"
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": "git:read is not granted"
+ },
+ {
+  "name": "shared writeFile",
+  "verb": "writeFile",
+  "isolated": false,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r",
+   "content": "hi",
+   "x": 1
+  },
+  "replies": [
+   {
+    "ok": null
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_write_file",
+     "args": {
+      "path": "/r/a",
+      "basePath": "/r",
+      "content": "hi"
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": null
+ },
+ {
+  "name": "shared writeFile error",
+  "verb": "writeFile",
+  "isolated": false,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r",
+   "content": ""
+  },
+  "replies": [
+   {
+    "err": "filesystem:write is not granted"
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_write_file",
+     "args": {
+      "path": "/r/a",
+      "basePath": "/r",
+      "content": ""
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": "filesystem:write is not granted"
+ },
+ {
+  "name": "shared writeBinary",
+  "verb": "writeBinary",
+  "isolated": false,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r",
+   "data": [
+    1,
+    2,
+    255
+   ]
+  },
+  "replies": [
+   {
+    "ok": null
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_write_binary",
+     "args": {
+      "path": "/r/a",
+      "basePath": "/r",
+      "data": [
+       1,
+       2,
+       255
+      ]
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": null
+ },
+ {
+  "name": "shared writeBinary error",
+  "verb": "writeBinary",
+  "isolated": false,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r",
+   "data": [
+    256,
+    -1,
+    1.5
+   ]
+  },
+  "replies": [
+   {
+    "err": "invalid value"
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_write_binary",
+     "args": {
+      "path": "/r/a",
+      "basePath": "/r",
+      "data": [
+       256,
+       -1,
+       1.5
+      ]
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": "invalid value"
+ },
+ {
+  "name": "shared createFile",
+  "verb": "createFile",
+  "isolated": false,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": null
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_create_file",
+     "args": {
+      "path": "/r/a",
+      "basePath": "/r"
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": null
+ },
+ {
+  "name": "shared createFile error",
+  "verb": "createFile",
+  "isolated": false,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "err": "File already exists"
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_create_file",
+     "args": {
+      "path": "/r/a",
+      "basePath": "/r"
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": "File already exists"
+ },
+ {
+  "name": "shared createFolder",
+  "verb": "createFolder",
+  "isolated": false,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": null
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_create_folder",
+     "args": {
+      "path": "/r/a",
+      "basePath": "/r"
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": null
+ },
+ {
+  "name": "shared createFolder error",
+  "verb": "createFolder",
+  "isolated": false,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "err": "Folder already exists"
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_create_folder",
+     "args": {
+      "path": "/r/a",
+      "basePath": "/r"
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": "Folder already exists"
+ },
+ {
+  "name": "shared rename",
+  "verb": "rename",
+  "isolated": false,
+  "params": {
+   "oldPath": "/r/a",
+   "newPath": "/r/b",
+   "basePath": "/r",
+   "extra": 1
+  },
+  "replies": [
+   {
+    "ok": null
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_rename",
+     "args": {
+      "oldPath": "/r/a",
+      "newPath": "/r/b",
+      "basePath": "/r"
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": null
+ },
+ {
+  "name": "shared rename error",
+  "verb": "rename",
+  "isolated": false,
+  "params": {
+   "oldPath": "/r/a",
+   "newPath": "/r/b",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "err": "exists"
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_rename",
+     "args": {
+      "oldPath": "/r/a",
+      "newPath": "/r/b",
+      "basePath": "/r"
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": "exists"
+ },
+ {
+  "name": "shared copyFiles",
+  "verb": "copyFiles",
+  "isolated": false,
+  "params": {
+   "sources": [
+    "/r/a",
+    "/r/b"
+   ],
+   "destDir": "/r/d",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": [
+     "/r/d/a",
+     "/r/d/b"
+    ]
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_copy_files",
+     "args": {
+      "sourcePaths": [
+       "/r/a",
+       "/r/b"
+      ],
+      "destDir": "/r/d",
+      "basePath": "/r"
+     }
+    }
+   }
+  ],
+  "result": [
+   "/r/d/a",
+   "/r/d/b"
+  ],
+  "error": null
+ },
+ {
+  "name": "shared copyFiles empty",
+  "verb": "copyFiles",
+  "isolated": false,
+  "params": {
+   "sources": [],
+   "destDir": "/r/d",
+   "basePath": "/r",
+   "extra": true
+  },
+  "replies": [
+   {
+    "ok": []
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_copy_files",
+     "args": {
+      "sourcePaths": [],
+      "destDir": "/r/d",
+      "basePath": "/r"
+     }
+    }
+   }
+  ],
+  "result": [],
+  "error": null
+ },
+ {
+  "name": "shared copyFiles error",
+  "verb": "copyFiles",
+  "isolated": false,
+  "params": {
+   "sources": [
+    "/r/a"
+   ],
+   "destDir": "/r/d",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "err": "copyFiles failed"
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_copy_files",
+     "args": {
+      "sourcePaths": [
+       "/r/a"
+      ],
+      "destDir": "/r/d",
+      "basePath": "/r"
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": "copyFiles failed"
+ },
+ {
+  "name": "shared moveFiles",
+  "verb": "moveFiles",
+  "isolated": false,
+  "params": {
+   "sources": [
+    "/r/a",
+    "/r/b"
+   ],
+   "destDir": "/r/d",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": [
+     "/r/d/a",
+     "/r/d/b"
+    ]
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_move_files",
+     "args": {
+      "sourcePaths": [
+       "/r/a",
+       "/r/b"
+      ],
+      "destDir": "/r/d",
+      "basePath": "/r"
+     }
+    }
+   }
+  ],
+  "result": [
+   "/r/d/a",
+   "/r/d/b"
+  ],
+  "error": null
+ },
+ {
+  "name": "shared moveFiles empty",
+  "verb": "moveFiles",
+  "isolated": false,
+  "params": {
+   "sources": [],
+   "destDir": "/r/d",
+   "basePath": "/r",
+   "extra": true
+  },
+  "replies": [
+   {
+    "ok": []
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_move_files",
+     "args": {
+      "sourcePaths": [],
+      "destDir": "/r/d",
+      "basePath": "/r"
+     }
+    }
+   }
+  ],
+  "result": [],
+  "error": null
+ },
+ {
+  "name": "shared moveFiles error",
+  "verb": "moveFiles",
+  "isolated": false,
+  "params": {
+   "sources": [
+    "/r/a"
+   ],
+   "destDir": "/r/d",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "err": "moveFiles failed"
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_move_files",
+     "args": {
+      "sourcePaths": [
+       "/r/a"
+      ],
+      "destDir": "/r/d",
+      "basePath": "/r"
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": "moveFiles failed"
+ },
+ {
+  "name": "shared delete",
+  "verb": "delete",
+  "isolated": false,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "ok": null
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_delete",
+     "args": {
+      "path": "/r/a",
+      "basePath": "/r"
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": null
+ },
+ {
+  "name": "shared delete error",
+  "verb": "delete",
+  "isolated": false,
+  "params": {
+   "path": "/r/a",
+   "basePath": "/r"
+  },
+  "replies": [
+   {
+    "err": "filesystem:delete is not granted"
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_fs_delete",
+     "args": {
+      "path": "/r/a",
+      "basePath": "/r"
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": "filesystem:delete is not granted"
+ },
+ {
+  "name": "shared resourceContentChanged",
+  "verb": "resourceContentChanged",
+  "isolated": false,
+  "params": {
+   "resourceId": "R1"
+  },
+  "replies": [
+   {
+    "ok": null
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_notify_resource_content_changed",
+     "args": {
+      "resourceId": "R1"
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": null
+ },
+ {
+  "name": "shared resourceContentChanged error",
+  "verb": "resourceContentChanged",
+  "isolated": false,
+  "params": {
+   "resourceId": "R1",
+   "extra": 2
+  },
+  "replies": [
+   {
+    "err": "events:emit is not granted"
+   }
+  ],
+  "calls": [
+   {
+    "op": "core.invoke",
+    "params": {
+     "cmd": "cmd_notify_resource_content_changed",
+     "args": {
+      "resourceId": "R1"
+     }
+    }
+   }
+  ],
+  "result": null,
+  "error": "events:emit is not granted"
+ }
+]
