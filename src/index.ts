@@ -7,16 +7,22 @@
 // rewire (Phase 1 finishing pass) lands, flip published:true and delete
 // the host registration block.
 
-import { createElement } from "react";
-import { defineApplet } from "@rightplace/applet-sdk/v2";
+import { createElement, Suspense } from "react";
+import { defineApplet, useAppletData, type AppletCtx } from "@rightplace/applet-sdk/v2";
 
 import App from "./App.js";
 import { registerLifecycle } from "./lifecycle.js";
+import { LocalFolderListingCache } from "./listing-cache.js";
 
 const APPLET_ID = "@rightplace/local-folder";
 const BUNDLE_ID = "rightplace-core-applets";
 
 export const LOCAL_FOLDER_APPLET_ID = APPLET_ID;
+
+function CachedLocalFolder({ ctx }: { ctx: AppletCtx }) {
+  const listingCache = useAppletData<LocalFolderListingCache>();
+  return createElement(App, { ctx, listingCache });
+}
 
 export const mount = defineApplet({
   id: APPLET_ID,
@@ -26,6 +32,23 @@ export const mount = defineApplet({
   events: [],
   resourceTypes: ["folder"],
   lifecycle: registerLifecycle,
-  render: ({ ctx }) => createElement(App, { ctx }),
+  dataCache: {
+    mode: "resource",
+    load: async ({ appletCtx, resourceId }) => {
+      const cache = new LocalFolderListingCache();
+      if (resourceId) {
+        // Keep the subscription with the host's resource cache, including
+        // periods between mounts. Older hosts still support manual Refresh.
+        await cache.trackResourceChanges(appletCtx.sdk.events, resourceId).catch(() => {});
+      }
+      return cache;
+    },
+    onEvict: (cache) => cache.dispose(),
+  },
+  render: ({ ctx, tabPath }) => {
+    if (tabPath === "settings") return null;
+    if (!ctx.sdk.dataCache) return createElement(App, { ctx });
+    return createElement(Suspense, { fallback: null }, createElement(CachedLocalFolder, { ctx }));
+  },
 }).mount;
 export { default as WidgetPanel } from "./components/WidgetPanel.js";

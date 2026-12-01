@@ -23,6 +23,7 @@ import {
   tableSelectedAtom,
   viewModeAtom,
   gridSizeAtom,
+  fileTableScrollAtom,
 } from "./atoms.js";
 
 export interface UseLocalFolderAppletStateResult {
@@ -54,6 +55,7 @@ export function useLocalFolderAppletState(
         tableSelected: tableSelectedAtom,
         viewMode: viewModeAtom,
         gridSize: gridSizeAtom,
+        fileTableScroll: fileTableScrollAtom,
       },
       debounceMs: 5000,
     });

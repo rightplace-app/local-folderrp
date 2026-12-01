@@ -4,9 +4,11 @@ import type { AppletCtx } from "@rightplace/applet-sdk/v2";
 import LocalFolderPage from "@shared/files-browser/LocalFolderPage.js";
 import { createLocalFolderDataSource } from "./adapter/index.js";
 import { useLocalFolderAppletState } from "./state/use-local-folder-applet-state.js";
+import { LocalFolderListingCache } from "./listing-cache.js";
 
 interface Props {
   ctx: AppletCtx;
+  listingCache?: LocalFolderListingCache;
 }
 
 // Phase 1 rewire — wires the rewired LocalFolderPage (in
@@ -25,13 +27,9 @@ interface Props {
 // etc) lives in `state/atoms.ts` and is mounted here as a per-resource
 // `defineAppletState` slot. The page consumes atoms via plain jotai
 // hooks (resolves to the scoped store via the wrapping Provider).
-export default function App({ ctx }: Props) {
-  // Settings tab mounts the applet with tabPath="settings" via the host's
-  // MountedAppletDetailSectionFactory. Local-folder has no custom settings
-  // UI, so render nothing — the host's ResourceSettingsSection handles it.
-  if (ctx.tabPath === "settings") return null;
-
+export default function App({ ctx, listingCache }: Props) {
   const adapter = useMemo(() => createLocalFolderDataSource(ctx), [ctx]);
+  const cache = useMemo(() => listingCache ?? new LocalFolderListingCache(), [listingCache]);
   const sessionId = ctx.resourceId ?? "local-folder";
   const { state, hydrated } = useLocalFolderAppletState(
     ctx,
@@ -39,7 +37,7 @@ export default function App({ ctx }: Props) {
   );
   return (
     <state.Provider>
-      <LocalFolderPage ctx={ctx} adapter={adapter} hydrated={hydrated} />
+      <LocalFolderPage ctx={ctx} adapter={adapter} hydrated={hydrated} listingCache={cache} />
     </state.Provider>
   );
 }

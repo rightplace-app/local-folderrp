@@ -26,3 +26,4 @@ export const activeFolderIdAtom = atom<string | null>(null);
 export const tableSelectedAtom = atom<string[]>([]);
 export const viewModeAtom = atom<FileTableViewMode>("table");
 export const gridSizeAtom = atom<number>(80);
+export const fileTableScrollAtom = atom<{ key: string; top: number } | null>(null);
