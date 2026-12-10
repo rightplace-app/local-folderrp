@@ -1,11 +1,8 @@
-import { invoke } from "@tauri-apps/api/core";
-import { openPath } from "@tauri-apps/plugin-opener";
-import { useAtomValue } from "jotai";
-import { Copy, ExternalLink, FileText, FolderOpen, Paintbrush, Pencil } from "lucide-react";
-import { selectedFileInfoAtom } from "@rightplace/applet-host-compat/host-stubs";
-import { activeTabAtom } from "@rightplace/applet-host-compat/host-stubs";
-import { usePaneActions } from "@rightplace/applet-host-compat/host-stubs";
-import { getPreferredEditor } from "@rightplace/applet-host-compat/host-stubs";
+import { useEffect, useState } from "react";
+import type { AppletCtx } from "@rightplace/applet-sdk/v2";
+import { Copy, ExternalLink, FileText, FolderOpen } from "lucide-react";
+import type { SelectedFileInfo } from "../host-stubs/index.js";
+import type { LocalFolderDataSource } from "../adapter/index.js";
 
 const IMAGE_EXTS = new Set(["png", "jpg", "jpeg", "gif", "webp", "bmp", "avif", "svg"]);
 const VIDEO_EXTS = new Set(["mp4", "mov", "webm"]);
@@ -36,57 +33,46 @@ function formatDate(ms?: number): string {
   return `${month} ${day}, ${d.getFullYear()}`;
 }
 
-export default function FilesPanel() {
-  const info = useAtomValue(selectedFileInfoAtom);
-  const activeTab = useAtomValue(activeTabAtom);
-  const { openTab, newTab } = usePaneActions();
+/** The Files side panel: this page mounted with tabPath "panel/files-widget"; the page posts the
+ *  selected file on the `selection` topic (ctx.views). */
+export default function FilesPanel({ ctx, adapter }: { ctx: AppletCtx; adapter: LocalFolderDataSource }) {
+  const [info, setInfo] = useState<SelectedFileInfo | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | undefined>(undefined);
+  useEffect(() => ctx.views?.on("selection", (data) => setInfo((data as SelectedFileInfo | null) ?? null)), [ctx]);
+  useEffect(() => {
+    setPreviewUrl(undefined);
+    if (!info || info.type !== "file" || !IMAGE_EXTS.has(info.ext)) return;
+    let url: string | undefined;
+    let live = true;
+    const base = info.id.substring(0, info.id.lastIndexOf("/"));
+    adapter.readFileBase64({ path: info.id, basePath: base }).then((b64) => {
+      if (!live) return;
+      const bytes = Uint8Array.from(atob(String(b64)), (c) => c.charCodeAt(0));
+      url = URL.createObjectURL(new Blob([bytes], { type: info.ext === "svg" ? "image/svg+xml" : `image/${info.ext === "jpg" ? "jpeg" : info.ext}` }));
+      setPreviewUrl(url);
+    }).catch(() => {});
+    return () => {
+      live = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [adapter, info]);
 
   if (!info) {
     return (
       <div className="h-full flex flex-col items-center justify-center px-4 text-center">
-        <FileText size={32} className="opacity-15 mb-2" />
-        <p className="text-xs opacity-70">Select a file to see details</p>
+        <FileText size={32} className="opacity-70 mb-2" />
+        <p className="opacity-70">Select a file to see details</p>
       </div>
     );
   }
 
   const isImage = IMAGE_EXTS.has(info.ext);
-  const isVideo = VIDEO_EXTS.has(info.ext);
-  const isCode = CODE_TEXT_EXTS.has(info.ext);
-  const hasPreview = (isImage || isVideo) && info.fileUrl;
+  const isVideo = false;
+  const hasPreview = isImage && previewUrl;
   const parentPath = info.id.substring(0, info.id.lastIndexOf("/"));
 
   const handleCopyPath = () => {
-    navigator.clipboard.writeText(info.id);
-  };
-
-  const handleOpenInExternalEditor = async () => {
-    const editor = await getPreferredEditor();
-    if (editor) {
-      await invoke("cmd_open_with_app", { path: info.id, appName: editor });
-    } else {
-      openPath(info.id).catch(() => {});
-    }
-  };
-
-  const handleOpenInEditor = () => {
-    const project = activeTab?.project;
-    openTab(`/tab/project/${project?.id ?? "none"}/editor/${Date.now()}`, {
-      title: info.name,
-      project: project ?? undefined,
-      origin: "core/sidebar",
-    });
-  };
-
-  const handleOpenInImageEditor = async () => {
-    const project = activeTab?.project;
-    const sessionId = Date.now().toString();
-    await invoke("cmd_appcache_set", { namespace: "tab_seed", key: `image-editor:${sessionId}`, value: JSON.stringify({ filePath: info.id }) });
-    newTab(`/tab/project/${project?.id ?? "none"}/imageeditor/${sessionId}`, {
-      title: info.name,
-      project: project ?? undefined,
-      origin: "core/sidebar",
-    });
+    void ctx.sdk.clipboard?.write(info.id);
   };
 
   return (
@@ -97,14 +83,14 @@ export default function FilesPanel() {
           <div className="rounded-md overflow-hidden border border-border/30 bg-foreground/[0.03]">
             {isImage && (
               <img
-                src={info.fileUrl}
+                src={previewUrl}
                 alt={info.name}
                 className="w-full h-auto max-h-40 object-contain"
               />
             )}
             {isVideo && (
               <video
-                src={info.fileUrl}
+                src={previewUrl}
                 className="w-full h-auto max-h-40 object-contain"
                 muted
                 playsInline
@@ -116,7 +102,7 @@ export default function FilesPanel() {
 
       {/* Filename */}
       <div className="px-3 pt-2 pb-1">
-        <p className="font-medium tracking-tight text-sm truncate">{info.name}</p>
+        <p className="font-medium tracking-tight truncate">{info.name}</p>
       </div>
 
       {/* Path with copy button */}
@@ -125,7 +111,7 @@ export default function FilesPanel() {
         <button
           onClick={handleCopyPath}
           title="Copy full path"
-          className="shrink-0 flex items-center justify-center w-5 h-5 rounded opacity-50 hover:opacity-80 hover:bg-foreground/5"
+          className="shrink-0 flex items-center justify-center w-5 h-5 rounded opacity-70 hover:opacity-80 hover:bg-foreground/5"
         >
           <Copy size={11} />
         </button>
@@ -133,7 +119,7 @@ export default function FilesPanel() {
 
       {/* Info table */}
       <div className="px-3 py-2 border-t border-border/30">
-        <table className="w-full text-xs">
+        <table className="w-full">
           <tbody>
             <tr>
               <td className="py-0.5 pr-3 opacity-70">Type</td>
@@ -153,46 +139,19 @@ export default function FilesPanel() {
 
       {/* Actions */}
       <div className="px-3 py-2 border-t border-border/30 flex flex-col gap-1">
-        {isImage && (
-          <button
-            onClick={handleOpenInImageEditor}
-            className="flex items-center gap-2 px-2 py-1.5 rounded-md text-xs hover:bg-foreground/[0.06] w-full text-left"
-          >
-            <Paintbrush size={13} className="opacity-70" />
-            Edit in Image Editor
-          </button>
-        )}
-        {isCode && (
-          <button
-            onClick={handleOpenInExternalEditor}
-            className="flex items-center gap-2 px-2 py-1.5 rounded-md text-xs hover:bg-foreground/[0.06] w-full text-left"
-          >
-            <ExternalLink size={13} className="opacity-70" />
-            Open in External Editor
-          </button>
-        )}
         <button
-          onClick={handleOpenInEditor}
-          className="flex items-center gap-2 px-2 py-1.5 rounded-md text-xs hover:bg-foreground/[0.06] w-full text-left"
+          onClick={() => { ctx.sdk.localFiles?.openPath(info.id).catch(() => {}); }}
+          className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-foreground/[0.06] w-full text-left"
         >
-          <Pencil size={13} className="opacity-70" />
-          Open in Editor
+          <ExternalLink size={13} className="opacity-70" />
+          Open in Default App
         </button>
         <button
-          onClick={() => {
-            const project = activeTab?.project;
-            if (!project?.id) return;
-            // Reveal parent folder in file navigator
-            openTab(`/tab/project/${project.id}/files/${Date.now()}`, {
-              title: "Files",
-              project,
-              origin: "core/sidebar",
-            });
-          }}
-          className="flex items-center gap-2 px-2 py-1.5 rounded-md text-xs hover:bg-foreground/[0.06] w-full text-left"
+          onClick={() => { ctx.sdk.localFiles?.reveal(info.id).catch(() => {}); }}
+          className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-foreground/[0.06] w-full text-left"
         >
           <FolderOpen size={13} className="opacity-70" />
-          Reveal in Files
+          Reveal in Finder
         </button>
       </div>
     </div>

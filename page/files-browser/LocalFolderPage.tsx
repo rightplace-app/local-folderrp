@@ -12,18 +12,15 @@ import {
   tableSelectedAtom,
   viewModeAtom,
   gridSizeAtom,
-} from "../../src/state/atoms.js";
-import { convertFileSrc } from "@tauri-apps/api/core";
-import { getCurrentWebview } from "@tauri-apps/api/webview";
+} from "../state/atoms.js";
 import type { AppletCtx } from "@rightplace/applet-sdk/v2";
 import { useConfirm, ContextMenu, Button } from "@rightplace/ui";
 import type { ContextMenuState, ContextMenuItem } from "@rightplace/ui";
-import { revealItemInDir, openPath } from "@tauri-apps/plugin-opener";
-import { useAsyncTree, FileNavigator, findNodeById } from "@rightplace/file-navigator";
-import { FileTable } from "@rightplace/file-navigator/src/components/FileTable";
+import { useAsyncTree, FileNavigator, findNodeById, FileTable } from "@rightplace/file-navigator";
 import type { FileNode, FileTableViewMode, FileTableFooterInfo, FavouriteItem, AsyncFileSource } from "@rightplace/file-navigator";
 import {
   createBundleFsSource,
+  type FsAdapter,
   createFile,
   createFolder,
   trashEntry,
@@ -35,7 +32,6 @@ import {
   selectedFileInfoAtom,
   navigatorClipboardAtom,
   dragSourcePaneAtom,
-  PaneFooterPortal,
   pathBasename,
   useTabParams,
   usePaneActions,
@@ -48,21 +44,18 @@ import {
   useNavigatorClipboard,
   copyFilesToClipboard,
   executeTransfer,
-  getPreferredEditor,
-  openTab as openAppletTab,
   type TransferItem,
   type TransferDescriptor,
-} from "@rightplace/applet-host-compat/host-stubs";
-import type { LocalFolderDataSource } from "../../src/adapter/index.js";
-import type { LocalFolderListingCache } from "../../src/listing-cache.js";
-import { useFileTableScroll } from "../../src/state/use-file-table-scroll.js";
+} from "../host-stubs/index.js";
+import type { LocalFolderDataSource } from "../adapter/index.js";
+import type { LocalFolderListingCache } from "../listing-cache.js";
+import { useFileTableScroll } from "../state/use-file-table-scroll.js";
 import { getDefaultStore } from "jotai";
 import {
   FilePlus, FolderPlus, Pencil, Trash2, Copy, Scissors,
   ClipboardPaste, RefreshCw, FolderOpen, FileCode, ExternalLink,
   Star, StarOff, ImageIcon, Upload, FileText, ArrowLeft,
 } from "lucide-react";
-import { open as openFileDialog } from "@tauri-apps/plugin-dialog";
 
 // ── Helpers ──
 
@@ -92,46 +85,12 @@ function extOf(name: string) { return name.split(".").pop()?.toLowerCase() ?? ""
 function isCodeOrTextFile(name: string) { return CODE_TEXT_EXTS.has(extOf(name)); }
 function isImageFile(name: string) { return IMAGE_EXTS.has(extOf(name)); }
 const PDF_EXTS = new Set(["pdf"]);
+function imageMime(name: string) {
+  const ext = extOf(name);
+  return ext === "svg" ? "image/svg+xml" : ext === "jpg" ? "image/jpeg" : `image/${ext}`;
+}
 function isPdfFile(name: string) { return PDF_EXTS.has(extOf(name)); }
 
-// ── Inline PDF Viewer ──
-
-function InlinePdfViewer({ filePath, onClose }: { filePath: string; onClose: () => void }) {
-  const fileName = pathBasename(filePath, filePath);
-  const src = convertFileSrc(filePath);
-
-  return (
-    <div className="comp-pdf-viewer flex h-full w-full flex-col">
-      <div
-        className="comp-pdf-viewer__toolbar flex items-center gap-2 border-b border-border px-3 shrink-0"
-        style={{ height: "var(--toolbar-height)" }}
-      >
-        <button
-          className="comp-pdf-viewer__back flex items-center justify-center size-7 rounded-md hover:bg-foreground/[0.06] shrink-0"
-          onClick={onClose}
-          title="Back to files"
-        >
-          <ArrowLeft size={15} />
-        </button>
-        <span className="truncate opacity-70 flex-1">{fileName}</span>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="comp-pdf-viewer__open-external shrink-0 gap-1"
-          onClick={() => openPath(filePath).catch(() => {})}
-        >
-          <ExternalLink size={14} />
-          Open External
-        </Button>
-      </div>
-      <iframe
-        className="comp-pdf-viewer__frame flex-1 w-full border-0"
-        src={src}
-        title={fileName}
-      />
-    </div>
-  );
-}
 
 // ── Component ──
 
@@ -171,7 +130,6 @@ function LocalFolderBrowser({
   const { resourceId } = useTabParams(ctx);
 
   // PDF viewer state
-  const [pdfViewPath, setPdfViewPath] = useState<string | null>(null);
 
   // Favourites state
   const [favourites, setFavourites] = useState<FavouriteItem[]>(
@@ -250,7 +208,7 @@ function LocalFolderBrowser({
   const [listingVersion, setListingVersion] = useState(0);
   // Async tree source
   const { source, initialData } = useMemo(() => {
-    const fs = createBundleFsSource(adapter, rootPath);
+    const fs = createBundleFsSource(adapter as unknown as FsAdapter, rootPath);
     const cachedRoots = listingCache.peek(rootPath, rootPath);
     const restored = cachedRoots && listingCache.withCachedChildren(rootPath, rootPath, cachedRoots);
     const source: AsyncFileSource = {
@@ -287,7 +245,12 @@ function LocalFolderBrowser({
       && (!activeFolder || activeFolder.children !== undefined),
   );
   const [footerInfo, setFooterInfo] = useState<FileTableFooterInfo | null>(null);
-  const setSelectedFileInfo = useSetAtom(selectedFileInfoAtom);
+  const setSelectedFileInfoAtom = useSetAtom(selectedFileInfoAtom);
+  // The Files panel is another frame: the selection goes to it on the `selection` topic.
+  const setSelectedFileInfo = useCallback((info: Parameters<typeof setSelectedFileInfoAtom>[0]) => {
+    setSelectedFileInfoAtom(info);
+    ctx.views?.post("selection", typeof info === "function" ? null : info ?? null);
+  }, [ctx, setSelectedFileInfoAtom]);
   const [ctxMenu, setCtxMenu] = useState<ContextMenuState | null>(null);
   const dismiss = useCallback(() => setCtxMenu(null), []);
   const { buildMenu: buildPaneMenu } = useCommonPaneMenu();
@@ -309,7 +272,7 @@ function LocalFolderBrowser({
       if (running || document.visibilityState === "hidden" || Date.now() - lastRun < 1000) return;
       running = true;
       lastRun = Date.now();
-      const fs = createBundleFsSource(adapter, rootPath);
+      const fs = createBundleFsSource(adapter as unknown as FsAdapter, rootPath);
       void listingCache
         .refresh(rootPath, (path) => (path === rootPath ? fs.fetchRoots() : fs.fetchChildren(path)))
         .then((changed) => { if (changed && !cancelled) setListingVersion((v) => v + 1); })
@@ -333,94 +296,19 @@ function LocalFolderBrowser({
   const dropZoneRootRef = useRef<HTMLDivElement>(null);
   const [dragFileCount, setDragFileCount] = useState(0);
 
-  const handleOpenInImageEditor = useCallback(
-    async (node: FileNode) => {
-      const sessionId = Date.now().toString();
-      try {
-        await adapter.appcacheSet({
-          namespace: "tab_seed",
-          key: `image-editor:${sessionId}`,
-          value: JSON.stringify({ filePath: node.id }),
-        });
-      } catch (err) {
-        console.error("appcache seed failed:", err);
-      }
-      const projectId = tabProject?.id ?? "none";
-      try {
-        await openAppletTab({
-          url: `/project/${projectId}/imageeditor/${sessionId}`,
-          title: node.name,
-          type: "imageeditor",
-        });
-      } catch (err) {
-        console.error("openTab failed:", err);
-      }
-    },
-    [adapter, tabProject],
-  );
-
-  const handleOpenPdfViewer = useCallback(
+  // Files open in the system's default app (ctx.sdk.localFiles).
+  const openInDefaultApp = useCallback(
     (node: FileNode) => {
-      setPdfViewPath(node.id);
+      ctx.sdk.localFiles?.openPath(node.id).catch(() => {});
     },
-    [],
-  );
-
-  const handleOpenInEditor = useCallback(
-    async (node: FileNode) => {
-      const sessionId = crypto.randomUUID();
-      try {
-        await adapter.appcacheSet({
-          namespace: "tab_seed",
-          key: `home-editor:${sessionId}`,
-          value: JSON.stringify({ openFilePath: node.id, folderPath: rootPath }),
-        });
-      } catch (err) {
-        console.error("appcache seed failed:", err);
-      }
-      const projectId = tabProject?.id ?? "none";
-      try {
-        await openAppletTab({
-          url: `/project/${projectId}/editor/${sessionId}`,
-          title: node.name,
-        });
-      } catch (err) {
-        console.error("openTab failed:", err);
-      }
-    },
-    [adapter, rootPath, tabProject],
-  );
-
-  const handleOpenInExternalEditor = useCallback(
-    async (node: FileNode) => {
-      const editor = getPreferredEditor();
-      if (editor) {
-        try {
-          await adapter.openWith({ path: node.id, appName: editor });
-          return;
-        } catch (err) {
-          console.error("openWith failed:", err);
-        }
-      }
-      openPath(node.id).catch(() => {});
-    },
-    [adapter],
+    [ctx],
   );
 
   const handleDoubleClick = useCallback(
     (node: FileNode) => {
-      if (node.type !== "file") return;
-      if (isCodeOrTextFile(node.name)) {
-        handleOpenInEditor(node);
-      } else if (isImageFile(node.name)) {
-        handleOpenInImageEditor(node);
-      } else if (isPdfFile(node.name)) {
-        handleOpenPdfViewer(node);
-      } else {
-        openPath(node.id).catch(() => {});
-      }
+      if (node.type === "file") openInDefaultApp(node);
     },
-    [handleOpenInEditor, handleOpenInImageEditor, handleOpenPdfViewer],
+    [openInDefaultApp],
   );
 
   // Clear file info on unmount
@@ -519,10 +407,27 @@ function LocalFolderBrowser({
   }, [reloadFolder]);
 
   // Resolve file URL for thumbnails
+  // A framed page reads image files through its backend (readFileBase64) and shows blob URLs.
+  const [blobUrls, setBlobUrls] = useState<Record<string, string>>({});
+  const loadingUrls = useRef(new Set<string>());
+  useEffect(() => () => {
+    for (const url of Object.values(blobUrls)) URL.revokeObjectURL(url);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const resolveFileUrl = useCallback((node: FileNode) => {
     if (node.type !== "file" || !isImageFile(node.name)) return null;
-    return convertFileSrc(node.id);
-  }, []);
+    const known = blobUrls[node.id];
+    if (known) return known;
+    if (!loadingUrls.current.has(node.id)) {
+      loadingUrls.current.add(node.id);
+      adapter.readFileBase64({ path: node.id, basePath: rootPath }).then((b64) => {
+        const bytes = Uint8Array.from(atob(String(b64)), (c) => c.charCodeAt(0));
+        const url = URL.createObjectURL(new Blob([bytes], { type: imageMime(node.name) }));
+        setBlobUrls((prev) => ({ ...prev, [node.id]: url }));
+      }).catch(() => {});
+    }
+    return null;
+  }, [adapter, blobUrls, rootPath]);
 
   // Drop zone for Tauri native drops
   const dropTargetRef = useRef<string | null>(null);
@@ -549,13 +454,13 @@ function LocalFolderBrowser({
     // Internal move (drag within app — "cut" mode means move)
     if (descriptor.mode === "cut" && descriptor.sourceType === "local" && nativePaths.length === 0) {
       // Use the wider of descriptor items vs global drag paths
-      let paths = descriptor.items.map(i => i.id);
+      let paths = descriptor.items.map((i: { id: string }) => i.id);
       if (isInternalDrag && globalDragPaths!.length > paths.length) {
         paths = globalDragPaths!;
       }
-      paths = paths.filter(p => p !== destDir);
+      paths = paths.filter((p: string) => p !== destDir);
       if (paths.length === 0) return;
-      await moveFiles(adapter, paths, destDir, rootPath);
+      await moveFiles(adapter as unknown as FsAdapter, paths, destDir, rootPath);
       reloadFolder(destDir);
       const parentSet = new Set<string>();
       for (const p of paths) {
@@ -572,7 +477,7 @@ function LocalFolderBrowser({
     if (isInternalDrag && nativePaths.length > 0) {
       const paths = globalDragPaths!.filter(p => p !== destDir);
       if (paths.length === 0) return;
-      await moveFiles(adapter, paths, destDir, rootPath);
+      await moveFiles(adapter as unknown as FsAdapter, paths, destDir, rootPath);
       reloadFolder(destDir);
       const parentSet = new Set<string>();
       for (const p of paths) {
@@ -585,7 +490,7 @@ function LocalFolderBrowser({
 
     // Native Finder drops — copy files directly via the adapter
     if (nativePaths.length > 0) {
-      await copyFiles(adapter, nativePaths, destDir, rootPath);
+      await copyFiles(adapter as unknown as FsAdapter, nativePaths, destDir, rootPath);
       reloadFolder(destDir);
       return;
     }
@@ -654,95 +559,35 @@ function LocalFolderBrowser({
     };
   }, [rootPath]);
 
+  // External drops (Finder / Explorer) land on this frame through ctx.sdk.drops: the
+  // overlay follows the HTML5 drag events above; the dropped files are copied into the
+  // folder under the pointer, or the open folder.
   useEffect(() => {
     if (!rootPath) return;
-    let cancelled = false;
-    let unlisten: (() => void) | undefined;
-
-    getCurrentWebview()
-      .onDragDropEvent((event) => {
-        if (cancelled) return;
-        if (event.payload.type === "leave" || event.payload.type === "drop") {
-          setIsExternalDragOver(false);
-          overlayEnterCountRef.current = 0;
-          overlayIsOverRef.current = false;
-          overlayHtml5ActiveRef.current = false;
-          return;
-        }
-        if (event.payload.type === "over") {
-          // Only show overlay for external drags (Finder/browser).
-          const store = getDefaultStore();
-          const dragSource = store.get(dragSourcePaneAtom);
-          if (dragSource != null && dragSource !== "external") {
-            setIsExternalDragOver(false);
-            return;
-          }
-          // Prefer HTML5 tracking; fall back to rect check
-          if (overlayHtml5ActiveRef.current) {
-            setIsExternalDragOver(overlayIsOverRef.current);
-          } else {
-            const el = dropZoneRootRef.current;
-            if (!el) return;
-            const { x, y } = event.payload.position;
-            const rect = el.getBoundingClientRect();
-            setIsExternalDragOver(
-              x >= rect.left && x <= rect.right &&
-              y >= rect.top && y <= rect.bottom,
-            );
-          }
-        }
-      })
-      .then((fn) => {
-        if (cancelled) fn();
-        else unlisten = fn;
-      });
-
-    return () => { cancelled = true; unlisten?.(); };
-  }, [rootPath]);
-
-  // ── Internal drag position tracking (Tauri native drag) ──
-  // Bundle JS runs inside the host webview — `getCurrentWebview()` is
-  // reachable directly from `@tauri-apps/api/webview`. Same drag-drop
-  // pipeline the host page uses.
-  useEffect(() => {
-    if (!rootPath) return;
-    let cancelled = false;
-    let unlisten: (() => void) | undefined;
-
-    getCurrentWebview()
-      .onDragDropEvent((event) => {
-        if (cancelled) return;
-        if (event.payload.type === "drop" || event.payload.type === "leave") {
-          setDragOverFolderId(null);
-          dropTargetRef.current = null;
-          return;
-        }
-        if (event.payload.type === "over") {
-          const store = getDefaultStore();
-          const dragSource = store.get(dragSourcePaneAtom);
-          if (!dragSource || dragSource === "external") return;
-
-          const pos = event.payload.position;
-          // CEF on macOS: drag positions are already CSS logical coordinates
-          const el = document.elementFromPoint(pos.x, pos.y);
-          const rowEl = el?.closest<HTMLElement>("[data-row-id][data-row-type='folder']");
-          if (rowEl) {
-            const folderId = rowEl.dataset.rowId!;
-            setDragOverFolderId(folderId);
-            dropTargetRef.current = folderId;
-          } else {
-            setDragOverFolderId(null);
-            dropTargetRef.current = null;
-          }
-        }
-      })
-      .then((fn) => {
-        if (cancelled) fn();
-        else unlisten = fn;
-      });
-
-    return () => { cancelled = true; unlisten?.(); };
-  }, [rootPath, isTabActive]);
+    const el = dropZoneRootRef.current;
+    const show = () => setIsExternalDragOver(overlayIsOverRef.current);
+    el?.addEventListener("dragenter", show);
+    el?.addEventListener("dragleave", show);
+    const off = ctx.sdk.drops?.on(async (drop) => {
+      setIsExternalDragOver(false);
+      overlayEnterCountRef.current = 0;
+      overlayIsOverRef.current = false;
+      const destDir = dropTargetRef.current ?? dropDestDir ?? rootPath;
+      try {
+        const dropped = await ctx.sdk.localFiles?.claimDrop(drop.receiptId);
+        const sources = [...(dropped?.files ?? []), ...(dropped?.directories ?? [])];
+        if (sources.length > 0) await ctx.sdk.localFiles?.copyInto(sources, destDir);
+      } catch (err) {
+        console.error("Drop failed:", err);
+      }
+      reloadFolder(destDir);
+    });
+    return () => {
+      el?.removeEventListener("dragenter", show);
+      el?.removeEventListener("dragleave", show);
+      off?.();
+    };
+  }, [ctx, rootPath, dropDestDir, reloadFolder]);
 
   // ── Drag out ──
   const handleDragOut = useCallback((paths: string[]) => {
@@ -799,7 +644,7 @@ function LocalFolderBrowser({
       // Filter out the target folder itself to prevent moving a folder into itself
       const paths = resolvedPaths.filter(p => p !== dest);
       if (paths.length === 0) return;
-      await moveFiles(adapter, paths, dest, rootPath);
+      await moveFiles(adapter as unknown as FsAdapter, paths, dest, rootPath);
       reloadFolder(dest);
       // Reload source folders so moved items disappear
       const parentSet = new Set<string>();
@@ -835,25 +680,9 @@ function LocalFolderBrowser({
         );
       }
 
-      if (node.type === "file" && isCodeOrTextFile(node.name)) {
+      if (node.type === "file") {
         fileItems.push(
-          { label: "Open in Editor", icon: FileCode, onAction: () => handleOpenInEditor(node) },
-          { label: "Open in External Editor", icon: ExternalLink, onAction: () => handleOpenInExternalEditor(node) },
-          separator,
-        );
-      }
-
-      if (node.type === "file" && isImageFile(node.name)) {
-        fileItems.push(
-          { label: "Open in Image Editor", icon: ImageIcon, onAction: () => handleOpenInImageEditor(node) },
-          separator,
-        );
-      }
-
-      if (node.type === "file" && isPdfFile(node.name)) {
-        fileItems.push(
-          { label: "View PDF", icon: FileText, onAction: () => handleOpenPdfViewer(node) },
-          { label: "Open in Default App", icon: ExternalLink, onAction: () => openPath(node.id).catch(() => {}) },
+          { label: "Open in Default App", icon: ExternalLink, onAction: () => openInDefaultApp(node) },
           separator,
         );
       }
@@ -871,8 +700,8 @@ function LocalFolderBrowser({
       fileItems.push(separator);
 
       fileItems.push(
-        { label: "Copy Path", icon: Copy, onAction: () => navigator.clipboard.writeText(node.id) },
-        { label: "Reveal in Finder", icon: ExternalLink, onAction: () => revealItemInDir(node.id) },
+        { label: "Copy Path", icon: Copy, onAction: () => { void ctx.sdk.clipboard?.write(node.id); } },
+        { label: "Reveal in Finder", icon: ExternalLink, onAction: () => { ctx.sdk.localFiles?.reveal(node.id).catch(() => {}); } },
         separator,
         {
           label: "Copy", icon: Copy, shortcut: "\u2318C",
@@ -926,7 +755,7 @@ function LocalFolderBrowser({
             const affectedParents = new Set<string>();
             for (const id of ids) {
               try {
-                await trashEntry(adapter, id, rootPath);
+                await trashEntry(adapter as unknown as FsAdapter, id, rootPath);
                 const parentPath = id.substring(0, id.lastIndexOf("/"));
                 affectedParents.add(parentPath || "");
               } catch (err) {
@@ -945,7 +774,7 @@ function LocalFolderBrowser({
       setCtxMenu({ x: e.clientX, y: e.clientY, items: merged });
     },
     [loadChildren, reloadFolder, buildPaneMenu, dismiss, rootPath, tableSelected, data,
-     refreshParent, copy, cut, paste, canPaste, pasteLabel, isFavourite, addFavourite, removeFavourite, confirm, handleOpenInEditor, handleOpenInExternalEditor, handleOpenInImageEditor, handleOpenPdfViewer],
+     refreshParent, copy, cut, paste, canPaste, pasteLabel, isFavourite, addFavourite, removeFavourite, confirm, openInDefaultApp, ctx],
   );
 
   const handleEmptyContextMenu = useCallback((e: React.MouseEvent) => {
@@ -972,8 +801,8 @@ function LocalFolderBrowser({
     if (!creating) return;
     const fullPath = `${creating.parentId}/${name}`;
     try {
-      if (type === "file") await createFile(adapter, fullPath, rootPath);
-      else await createFolder(adapter, fullPath, rootPath);
+      if (type === "file") await createFile(adapter as unknown as FsAdapter, fullPath, rootPath);
+      else await createFolder(adapter as unknown as FsAdapter, fullPath, rootPath);
       reloadFolder(creating.parentId);
     } catch (err) {
       console.error("Create failed:", err);
@@ -985,7 +814,7 @@ function LocalFolderBrowser({
     const parentPath = id.substring(0, id.lastIndexOf("/"));
     const newPath = `${parentPath}/${newName}`;
     try {
-      await renameEntry(adapter, id, newPath, rootPath);
+      await renameEntry(adapter as unknown as FsAdapter, id, newPath, rootPath);
       reloadFolder(parentPath);
     } catch (err) {
       console.error("Rename failed:", err);
@@ -995,20 +824,18 @@ function LocalFolderBrowser({
 
   // ── Upload files ──
   const handleUploadFiles = useCallback(async () => {
-    const selected = await openFileDialog({ multiple: true });
-    if (!selected || selected.length === 0) return;
+    const picked = await ctx.sdk.dialog?.openFile({ multiple: true });
+    const selected = Array.isArray(picked) ? picked : picked ? [picked] : [];
+    if (selected.length === 0) return;
     const destDir = activeFolder?.id ?? rootPath;
     try {
-      await copyFiles(adapter, selected as string[], destDir, destDir);
+      await ctx.sdk.localFiles?.copyInto(selected, destDir);
     } catch (e) {
       console.error("Upload files failed:", e);
     }
     reloadFolder(destDir);
   }, [activeFolder, rootPath, reloadFolder]);
 
-  if (pdfViewPath) {
-    return <InlinePdfViewer filePath={pdfViewPath} onClose={() => setPdfViewPath(null)} />;
-  }
 
   return (
     <div ref={dropZoneRootRef} className="comp-local-folder-page flex h-full w-full min-h-0 relative">
@@ -1102,7 +929,7 @@ function LocalFolderBrowser({
                 size: node.size,
                 modifiedAt: node.modifiedAt,
                 ext: extOf(node.name),
-                fileUrl: node.type === "file" && isImageFile(node.name) ? convertFileSrc(node.id) : undefined,
+                fileUrl: node.type === "file" && isImageFile(node.name) ? blobUrls[node.id] : undefined,
               });
             } else {
               setSelectedFileInfo(null);
@@ -1158,7 +985,17 @@ function LocalFolderBrowser({
         onRenameCancel={() => setRenamingId(null)}
       />
       {ctxMenu && <ContextMenu state={ctxMenu} onClose={dismiss} />}
-      <PaneFooterPortal info={footerInfo} />
+      {/* Status row: a framed page draws its own footer. */}
+      {footerInfo && (
+        <div
+          className="page-local-folder__footer flex items-center gap-3 border-t border-border px-3 shrink-0"
+          style={{ height: "var(--toolbar-height, 32px)" }}
+        >
+          <span>{footerInfo.folderCount} folders, {footerInfo.fileCount} files</span>
+          {footerInfo.selectedCount > 0 && <span className="opacity-70">{footerInfo.selectedCount} selected</span>}
+          {footerInfo.isFiltered && <span className="opacity-70">{footerInfo.filteredCount} of {footerInfo.totalCount} shown</span>}
+        </div>
+      )}
     </div>
   );
 }

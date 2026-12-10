@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { AppletCtx } from "@rightplace/applet-sdk/v2";
 
-import LocalFolderPage from "@shared/files-browser/LocalFolderPage.js";
+import LocalFolderPage from "./files-browser/LocalFolderPage.js";
 import { createLocalFolderDataSource } from "./adapter/index.js";
 import { useLocalFolderAppletState } from "./state/use-local-folder-applet-state.js";
 import { LocalFolderListingCache } from "./listing-cache.js";
@@ -11,7 +11,7 @@ interface Props {
   listingCache?: LocalFolderListingCache;
 }
 
-// Phase 1 rewire — wires the rewired LocalFolderPage (in
+// The folder browser (page/files-browser/LocalFolderPage.tsx) with its adapter over
 // shared/files-browser/) through the adapter constructed from
 // ctx.methods.fs.* + notify.resourceContentChanged. Several feature
 // branches inside the page no-op until SDK gaps close

@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { useAtomValue, getDefaultStore } from "jotai";
-import { dragSourcePaneAtom } from "@rightplace/applet-host-compat/host-stubs";
+import { dragSourcePaneAtom } from "../../host-stubs/index.js";
 
 /**
  * Shared drag highlight state for navigator panes.

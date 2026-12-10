@@ -64,10 +64,4 @@ export interface LocalFolderDataSource {
     lastSeenAt?: number;
     configJson?: string;
   }): Promise<void>;
-  openWith(args: { path: string; appName: string }): Promise<void>;
-  appcacheSet(args: {
-    namespace: string;
-    key: string;
-    value: string;
-  }): Promise<void>;
 }

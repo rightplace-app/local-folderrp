@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { createStore, Provider } from "jotai";
 import { describe, expect, it, vi } from "vitest";
 import type { FileNode, FileTableViewMode } from "@rightplace/file-navigator";
-import { FileTable } from "@rightplace/file-navigator/src/components/FileTable";
+import { FileTable } from "@rightplace/file-navigator";
 import { fileTableScrollAtom } from "./atoms.js";
 import { useFileTableScroll } from "./use-file-table-scroll.js";
 

@@ -8,7 +8,7 @@ export type { LocalFolderDataSource } from "./types.js";
 // (e.g. `fs.copyFiles` vs `clipboard.copyFiles`) can coexist without the
 // SDK proxy's verb-collision detection misfiring.
 export function createLocalFolderDataSource(ctx: AppletCtx): LocalFolderDataSource {
-  return createHostMethodAdapter<LocalFolderDataSource>(ctx, {
+  return createHostMethodAdapter(ctx, {
     listEntries: "@rightplace/local-folder.listEntries",
     readFile: "@rightplace/local-folder.readFile",
     readFileBase64: "@rightplace/local-folder.readFileBase64",
@@ -25,7 +25,5 @@ export function createLocalFolderDataSource(ctx: AppletCtx): LocalFolderDataSour
     gitIgnoredPaths: "@rightplace/local-folder.gitIgnoredPaths",
     notifyContentChanged: "@rightplace/local-folder.resourceContentChanged",
     updateResource: "@rightplace/local-folder.updateResource",
-    openWith: "@rightplace/local-folder.openWith",
-    appcacheSet: "@rightplace/local-folder.setCache",
-  });
+  }) as unknown as LocalFolderDataSource;
 }
