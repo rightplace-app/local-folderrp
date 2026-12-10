@@ -22,7 +22,7 @@ Look up a single entry's metadata — size, modified time, directory flag — vi
 
 - **Existence check.** Wrap the call in try/catch. A throw means the path doesn't exist; a successful return means it does. Don't introspect error codes — the host's exact error shape varies.
 - **File vs folder.** `is_dir` decides whether to call `@rightplace/local-folder.readFile` (file) vs `@rightplace/local-folder.listEntries` (folder).
-- **Size-gated read.** If `size > <threshold>`, refuse to dump contents to chat and offer `@rightplace/local-folder.openWith` instead, or summarise in chunks via paginated reads.
+- **Size-gated read.** If `size > <threshold>`, refuse to dump contents to chat and summarise in chunks via paginated reads.
 - **Recently modified.** Use `modified_at` to sort a list; don't rely on `@rightplace/local-folder.listEntries` ordering.
 
 ## Constraints

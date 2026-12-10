@@ -8,6 +8,11 @@ interface Listing {
   nodes?: FileNode[];
 }
 
+/** What a listing shows: names, kinds, sizes and times of its direct entries. */
+function listingSignature(nodes: FileNode[]): string {
+  return JSON.stringify(nodes.map((n) => [n.id, n.type, n.size ?? null, n.modifiedAt ?? null, n.ignored ?? null]));
+}
+
 /** Resource-scoped directory snapshots shared by consecutive mounts. */
 export class LocalFolderListingCache {
   private readonly listings = new Map<string, Listing>();
@@ -61,6 +66,40 @@ export class LocalFolderListingCache {
       if (oldest !== undefined) this.listings.delete(oldest);
     }
     return listing.promise;
+  }
+
+  /**
+   * Re-reads every ready listing of `root` through `load` (called with the directory path) and
+   * keeps the fresh result when it differs, so a folder changed outside the page, at any depth,
+   * shows its change without the cached tree being thrown away first. Returns whether anything
+   * differed; a directory that can no longer be read is dropped.
+   */
+  async refresh(root: string, load: (path: string) => Promise<FileNode[]>): Promise<boolean> {
+    const targets: Array<[string, Listing]> = [];
+    for (const [key, listing] of this.listings) {
+      const [listingRoot, path] = JSON.parse(key) as [string, string];
+      if (listingRoot === root && listing.nodes) targets.push([path, listing]);
+    }
+    const settled = await Promise.all(targets.map(async ([path, listing]) => {
+      try {
+        return { path, listing, fresh: await load(path) };
+      } catch {
+        return { path, listing, fresh: undefined };
+      }
+    }));
+    let changed = false;
+    for (const { path, listing, fresh } of settled) {
+      const key = JSON.stringify([root, path]);
+      if (this.listings.get(key) !== listing) continue; // replaced or cleared while reading
+      if (!fresh) {
+        this.listings.delete(key);
+        changed = true;
+      } else if (listingSignature(fresh) !== listingSignature(listing.nodes ?? [])) {
+        this.listings.set(key, { promise: Promise.resolve(fresh), nodes: fresh });
+        changed = true;
+      }
+    }
+    return changed;
   }
 
   clear(): void {

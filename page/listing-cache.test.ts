@@ -94,4 +94,29 @@ describe("Local Folder listing cache", () => {
     expect(cache.peek("/different-root", "/folder/shared")).toBeUndefined();
     expect(cache.peek("/folder", "/folder/shared")).toBe(nodes);
   });
+
+  it("refresh keeps a changed subfolder listing and reports whether anything differed", async () => {
+    const cache = new LocalFolderListingCache();
+    const sub: FileNode = { id: "/folder/sub", name: "sub", type: "folder" };
+    await cache.read("/folder", "/folder", async () => [sub]);
+    await cache.read("/folder", sub.id, async () => [{ id: "/folder/sub/a.txt", name: "a.txt", type: "file", size: 1 }]);
+    const same = vi.fn(async (path: string) => path === "/folder"
+      ? [sub]
+      : [{ id: "/folder/sub/a.txt", name: "a.txt", type: "file", size: 1 } as FileNode]);
+    await expect(cache.refresh("/folder", same)).resolves.toBe(false);
+    const added = async (path: string) => path === "/folder"
+      ? [sub]
+      : [
+          { id: "/folder/sub/a.txt", name: "a.txt", type: "file", size: 1 } as FileNode,
+          { id: "/folder/sub/b.txt", name: "b.txt", type: "file", size: 2 } as FileNode,
+        ];
+    await expect(cache.refresh("/folder", added)).resolves.toBe(true);
+    expect(cache.peek("/folder", sub.id)).toHaveLength(2);
+    const gone = async (path: string) => {
+      if (path === sub.id) throw new Error("missing");
+      return [sub];
+    };
+    await expect(cache.refresh("/folder", gone)).resolves.toBe(true);
+    expect(cache.peek("/folder", sub.id)).toBeUndefined();
+  });
 });

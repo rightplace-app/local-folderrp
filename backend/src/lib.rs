@@ -14,18 +14,18 @@
 //! same `cmd_fs_*` / `cmd_git_ignored_paths` /
 //! `cmd_notify_resource_content_changed` command with the same args through
 //! `core.invoke`. The others (`health`, `getResourceContext`,
-//! `clipboardCopyFiles`, `openWith`, `updateResource`, `setCache`) ran on the
+//! `updateResource`) ran on the
 //! shared sidecar only and keep their `cmd_*` calls through `core.invoke`.
 //!
 //! The Zod params schemas of the TypeScript dropped unknown keys before the
 //! body ran, so the args here contain only the keys the schema declares
-//! (`updateResource` and `setCache` use `.passthrough()` and keep them all).
+//! (`updateResource` uses `.passthrough()` and keeps them all).
 
 mod files;
 mod js;
 
 use js::{to_js_string, truthy};
-use rp_applet_guest::{Ctx, MethodError, Realm};
+use rp_applet_guest::{Ctx, MethodError};
 use serde_json::{json, Map, Value};
 
 const APPLET_ID: &str = "@rightplace/local-folder";
@@ -46,10 +46,8 @@ rp_applet_guest::methods! {
     copyFiles => copy_files,
     moveFiles => move_files,
     delete => delete_entry,
-    clipboardCopyFiles => clipboard_copy_files,
-    openWith => open_with,
+    trash => trash_entry,
     updateResource => update_resource,
-    setCache => set_cache,
     resourceContentChanged => resource_content_changed,
 }
 
@@ -104,15 +102,6 @@ fn pick(params: &Value, required: &[(&str, Kind)], optional: &[(&str, Kind)]) ->
     Ok(out)
 }
 
-/// `ctx.invoke(cmd, args)` of the Node sidecar.
-fn invoke(ctx: &Ctx, cmd: &str, args: Value) -> R {
-    Ok(ctx.op("core.invoke", json!({ "cmd": cmd, "args": args }))?)
-}
-
-/// `isolatedFolder(ctx) == null` of `host-ops.ts`: the shared sidecar.
-fn shared(ctx: &Ctx) -> bool {
-    ctx.realm() == Realm::Shared
-}
 
 fn health(ctx: &Ctx, _: Value) -> R {
     let applet = if ctx.applet_id.is_empty() { APPLET_ID.to_owned() } else { ctx.applet_id.clone() };
@@ -131,9 +120,6 @@ fn path_base(args: &Map<String, Value>) -> (String, String) {
 
 fn list_entries(ctx: &Ctx, params: Value) -> R {
     let args = pick(&params, PATH_BASE, &[("depth", Kind::Num), ("foldersOnly", Kind::Bool)])?;
-    if shared(ctx) {
-        return invoke(ctx, "cmd_fs_list_entries", Value::Object(args));
-    }
     let (path, base) = path_base(&args);
     let folder = files::open(ctx, PROFILE, PREFIX)?;
     let mut options = Map::new();
@@ -147,36 +133,24 @@ fn list_entries(ctx: &Ctx, params: Value) -> R {
 }
 fn read_file(ctx: &Ctx, params: Value) -> R {
     let args = pick(&params, PATH_BASE, &[])?;
-    if shared(ctx) {
-        return invoke(ctx, "cmd_fs_read_file", Value::Object(args));
-    }
     let (path, base) = path_base(&args);
     let folder = files::open(ctx, PROFILE, PREFIX)?;
     Ok(json!({ "content": folder.read_text(&folder.relative_to(&base, &path)?)? }))
 }
 fn read_file_base64(ctx: &Ctx, params: Value) -> R {
     let args = pick(&params, PATH_BASE, &[])?;
-    if shared(ctx) {
-        return invoke(ctx, "cmd_fs_read_file_base64", Value::Object(args));
-    }
     let (path, base) = path_base(&args);
     let folder = files::open(ctx, PROFILE, PREFIX)?;
     folder.read_binary_base64(&folder.relative_to(&base, &path)?)
 }
 fn stat(ctx: &Ctx, params: Value) -> R {
     let args = pick(&params, PATH_BASE, &[])?;
-    if shared(ctx) {
-        return invoke(ctx, "cmd_fs_stat", Value::Object(args));
-    }
     let (path, base) = path_base(&args);
     let folder = files::open(ctx, PROFILE, PREFIX)?;
     folder.stat(&folder.relative_to(&base, &path)?)
 }
 fn git_ignored_paths(ctx: &Ctx, params: Value) -> R {
     let args = pick(&params, PATH_BASE, &[])?;
-    if shared(ctx) {
-        return invoke(ctx, "cmd_git_ignored_paths", Value::Object(args));
-    }
     let (path, base) = path_base(&args);
     let folder = files::open(ctx, PROFILE, PREFIX)?;
     let entries = folder.list(&folder.relative_to(&base, &path)?, json!({ "markIgnored": true }))?;
@@ -184,9 +158,6 @@ fn git_ignored_paths(ctx: &Ctx, params: Value) -> R {
 }
 fn write_file(ctx: &Ctx, params: Value) -> R {
     let args = pick(&params, &[("path", Kind::Str), ("basePath", Kind::Str), ("content", Kind::Str)], &[])?;
-    if shared(ctx) {
-        return invoke(ctx, "cmd_fs_write_file", Value::Object(args));
-    }
     let (path, base) = path_base(&args);
     let folder = files::open(ctx, PROFILE, PREFIX)?;
     folder.write_text(&folder.relative_to(&base, &path)?, args["content"].as_str().unwrap_or_default(), true)?;
@@ -194,9 +165,6 @@ fn write_file(ctx: &Ctx, params: Value) -> R {
 }
 fn write_binary(ctx: &Ctx, params: Value) -> R {
     let args = pick(&params, &[("path", Kind::Str), ("basePath", Kind::Str), ("data", Kind::NumArray)], &[])?;
-    if shared(ctx) {
-        return invoke(ctx, "cmd_fs_write_binary", Value::Object(args));
-    }
     let (path, base) = path_base(&args);
     let folder = files::open(ctx, PROFILE, PREFIX)?;
     let data = args["data"].as_array().cloned().unwrap_or_default();
@@ -205,9 +173,6 @@ fn write_binary(ctx: &Ctx, params: Value) -> R {
 }
 fn create_file(ctx: &Ctx, params: Value) -> R {
     let args = pick(&params, PATH_BASE, &[])?;
-    if shared(ctx) {
-        return invoke(ctx, "cmd_fs_create_file", Value::Object(args));
-    }
     let (path, base) = path_base(&args);
     let folder = files::open(ctx, PROFILE, PREFIX)?;
     folder.write_text(&folder.relative_to(&base, &path)?, "", false)?;
@@ -215,9 +180,6 @@ fn create_file(ctx: &Ctx, params: Value) -> R {
 }
 fn create_folder(ctx: &Ctx, params: Value) -> R {
     let args = pick(&params, PATH_BASE, &[])?;
-    if shared(ctx) {
-        return invoke(ctx, "cmd_fs_create_folder", Value::Object(args));
-    }
     let (path, base) = path_base(&args);
     let folder = files::open(ctx, PROFILE, PREFIX)?;
     folder.mkdir(&folder.relative_to(&base, &path)?)?;
@@ -225,9 +187,6 @@ fn create_folder(ctx: &Ctx, params: Value) -> R {
 }
 fn rename(ctx: &Ctx, params: Value) -> R {
     let args = pick(&params, &[("oldPath", Kind::Str), ("newPath", Kind::Str), ("basePath", Kind::Str)], &[])?;
-    if shared(ctx) {
-        return invoke(ctx, "cmd_fs_rename", Value::Object(args));
-    }
     let text = |key: &str| args[key].as_str().unwrap_or_default().to_owned();
     let folder = files::open(ctx, PROFILE, PREFIX)?;
     let from = folder.relative_to(&text("basePath"), &text("oldPath"))?;
@@ -240,10 +199,6 @@ fn rename(ctx: &Ctx, params: Value) -> R {
 /// `sourcePaths`. Isolated: the relative results come back as absolute paths.
 fn into_dir(ctx: &Ctx, params: &Value, copy: bool) -> R {
     let args = pick(params, &[("sources", Kind::StrArray), ("destDir", Kind::Str), ("basePath", Kind::Str)], &[])?;
-    if shared(ctx) {
-        let cmd = if copy { "cmd_fs_copy_files" } else { "cmd_fs_move_files" };
-        return invoke(ctx, cmd, json!({ "sourcePaths": args["sources"], "destDir": args["destDir"], "basePath": args["basePath"] }));
-    }
     let base = args["basePath"].as_str().unwrap_or_default().to_owned();
     let folder = files::open(ctx, PROFILE, PREFIX)?;
     let mut sources = Vec::new();
@@ -262,21 +217,18 @@ fn move_files(ctx: &Ctx, params: Value) -> R {
 }
 fn delete_entry(ctx: &Ctx, params: Value) -> R {
     let args = pick(&params, PATH_BASE, &[])?;
-    if shared(ctx) {
-        return invoke(ctx, "cmd_fs_delete", Value::Object(args));
-    }
     let (path, base) = path_base(&args);
     let folder = files::open(ctx, PROFILE, PREFIX)?;
     folder.delete(&folder.relative_to(&base, &path)?)?;
     Ok(Value::Null)
 }
-fn clipboard_copy_files(ctx: &Ctx, params: Value) -> R {
-    let args = pick(&params, &[("paths", Kind::StrArray)], &[])?;
-    invoke(ctx, "cmd_clipboard_copy_files", Value::Object(args))
-}
-fn open_with(ctx: &Ctx, params: Value) -> R {
-    let args = pick(&params, &[("path", Kind::Str)], &[("appId", Kind::Str)])?;
-    invoke(ctx, "cmd_open_with_app", Value::Object(args))
+/// Moves the entry to the system Trash; the Trash is the only way the page removes an entry.
+fn trash_entry(ctx: &Ctx, params: Value) -> R {
+    let args = pick(&params, PATH_BASE, &[])?;
+    let (path, base) = path_base(&args);
+    let folder = files::open(ctx, PROFILE, PREFIX)?;
+    folder.trash(&folder.relative_to(&base, &path)?)?;
+    Ok(Value::Null)
 }
 
 /// `z.object({ ... }).passthrough()`: every key is kept; the required ones are checked.
@@ -288,19 +240,12 @@ fn passthrough(params: &Value, required: &[(&str, Kind)]) -> Result<Map<String, 
 fn update_resource(ctx: &Ctx, params: Value) -> R {
     let mut all = passthrough(&params, &[("id", Kind::Str)])?;
     let id = all.remove("id").unwrap_or(Value::Null);
-    invoke(ctx, "cmd_update_resource", json!({ "id": id, "params": Value::Object(all) }))
-}
-fn set_cache(ctx: &Ctx, params: Value) -> R {
-    let all = passthrough(&params, &[("key", Kind::Str), ("value", Kind::Str)])?;
-    invoke(ctx, "cmd_appcache_set", Value::Object(all))
+    Ok(ctx.op("resources.update", json!({ "id": id, "patch": Value::Object(all) }))?)
 }
 /// Shared: `cmd_notify_resource_content_changed`. Isolated:
 /// `notifyContentChanged` of `folder-files.ts`, bind, then notify.
 fn resource_content_changed(ctx: &Ctx, params: Value) -> R {
     let args = pick(&params, &[("resourceId", Kind::Str)], &[])?;
-    if shared(ctx) {
-        return invoke(ctx, "cmd_notify_resource_content_changed", Value::Object(args));
-    }
     let bound = ctx.op("session.bindCurrent", json!({}))?;
     let binding = bound["bindingRef"].clone();
     ctx.op("resource.notifyContentChanged", json!({ "resourceId": args["resourceId"], "bindingRef": binding }))?;
@@ -315,7 +260,7 @@ fn get_resource_context(ctx: &Ctx, params: Value) -> R {
     let mut folder_path: Value = Value::Null;
     let mut resource_name: Option<String> = None;
     // A failed `cmd_get_resource` degrades gracefully (the TS swallowed it).
-    if let Ok(row) = invoke(ctx, "cmd_get_resource", json!({ "id": resource_id })) {
+    if let Ok(row) = ctx.op("resources.get", json!({ "id": resource_id })) {
         if truthy(&row) {
             if truthy(&row["name"]) {
                 resource_name = Some(to_js_string(&row["name"]));
@@ -344,7 +289,11 @@ fn get_resource_context(ctx: &Ctx, params: Value) -> R {
     lines.push(String::new());
 
     if truthy(&folder_path) {
-        match invoke(ctx, "cmd_fs_list_entries", json!({ "path": "", "basePath": folder_path, "depth": 1 })) {
+        let listed = files::open(ctx, PROFILE, PREFIX).and_then(|folder| {
+            let base = to_js_string(&folder_path);
+            folder.list("", json!({ "depth": 1 })).map(|entries| Value::Array(entries.iter().map(|e| files::to_fs_entry(&base, e)).collect()))
+        });
+        match listed {
             Ok(entries) => {
                 if let Err(()) = describe_entries(&entries, &mut lines) {
                     lines.push("_(unable to list folder contents)_".into());

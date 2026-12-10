@@ -38,6 +38,7 @@ export interface LocalFolderDataSource {
   createFile(args: { path: string; basePath: string }): Promise<void>;
   createFolder(args: { path: string; basePath: string }): Promise<void>;
   delete(args: { path: string; basePath: string }): Promise<void>;
+  trash(args: { path: string; basePath: string }): Promise<void>;
   rename(args: { oldPath: string; newPath: string; basePath: string }): Promise<void>;
   copyFiles(args: {
     sources: string[];

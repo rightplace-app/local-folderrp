@@ -117,6 +117,19 @@ impl Folder<'_> {
         self.call("delete", json!({ "path": path, "options": { "directory": false } }))?;
         Ok(())
     }
+    /// Move to the system Trash (`localFs.resourceRoot.trash`) through the root grant of this
+    /// folder's profile, as the Docs Applet does. Never falls back to a permanent delete.
+    pub fn trash(&self, path: &str) -> Result<(), MethodError> {
+        let grant = match self.handle.get("rootGrantId").filter(|g| truthy(g)) {
+            Some(grant) => grant.clone(),
+            None => {
+                let opened = self.ctx.op("localFs.openResourceRoot", json!({ "profileId": self.handle["profileId"] }))?;
+                opened.get("rootGrantId").cloned().ok_or_else(|| MethodError::new(format!("{}_root_unavailable", self.prefix)))?
+            }
+        };
+        self.ctx.op("localFs.resourceRoot.trash", json!({ "rootGrantId": grant, "path": path }))?;
+        Ok(())
+    }
     pub fn rename(&self, from: &str, to: &str) -> Result<(), MethodError> {
         self.call("rename", json!({ "path": from, "to": to }))?;
         Ok(())

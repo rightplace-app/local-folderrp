@@ -3,31 +3,10 @@
   "runtime": "portable",
   "portable": {
     "profile": "portable-wasm-v1",
-    "methodsEntry": "dist/methods.wasm",
-    "commands": [
-      "cmd_appcache_set",
-      "cmd_clipboard_copy_files",
-      "cmd_fs_copy_files",
-      "cmd_fs_create_file",
-      "cmd_fs_create_folder",
-      "cmd_fs_delete",
-      "cmd_fs_list_entries",
-      "cmd_fs_move_files",
-      "cmd_fs_read_file",
-      "cmd_fs_read_file_base64",
-      "cmd_fs_rename",
-      "cmd_fs_stat",
-      "cmd_fs_write_binary",
-      "cmd_fs_write_file",
-      "cmd_get_resource",
-      "cmd_git_ignored_paths",
-      "cmd_notify_resource_content_changed",
-      "cmd_open_with_app",
-      "cmd_update_resource"
-    ]
+    "methodsEntry": "dist/methods.wasm"
   },
   "id": "@rightplace/local-folder",
-  "version": "0.2.5",
+  "version": "0.3.0",
   "package": {
     "sdkVersion": "^0.1.0",
     "minHostVersion": "1.0.0-rc.20",
@@ -63,16 +42,11 @@
     "resources:read",
     "resources:write",
     "clipboard:write",
-    "appcache:write",
-    "system:open_with",
     "system:sidecar",
     "native:capabilities",
     "fs:local:read",
     "fs:local:write",
-    "filesystem:read",
-    "filesystem:write",
-    "filesystem:delete",
-    "git:read"
+    "places:write"
   ],
   "categories": [
     {
@@ -460,6 +434,35 @@
       ]
     },
     {
+      "name": "@rightplace/local-folder.trash",
+      "category": "files",
+      "permission": "local_folder:write",
+      "defaultEnabled": true,
+      "description": "Move a file or folder under the local-folder resource basePath to the system Trash.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "basePath"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:action",
+        "safety:write"
+      ]
+    },
+    {
       "name": "@rightplace/local-folder.rename",
       "category": "files",
       "permission": "local_folder:write",
@@ -594,34 +597,6 @@
       ]
     },
     {
-      "name": "@rightplace/local-folder.clipboardCopyFiles",
-      "category": "clipboard",
-      "permission": "local_folder:system",
-      "defaultEnabled": true,
-      "description": "Copy a set of file paths to the OS clipboard for paste into other apps.",
-      "handler": "backend",
-      "paramsSchema": {
-        "type": "object",
-        "properties": {
-          "paths": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "paths"
-        ],
-        "additionalProperties": false
-      },
-      "returnsSchema": {},
-      "tags": [
-        "kind:action",
-        "safety:write"
-      ]
-    },
-    {
       "name": "@rightplace/local-folder.updateResource",
       "category": "system",
       "permission": "local_folder:write",
@@ -637,63 +612,6 @@
         },
         "required": [
           "id"
-        ],
-        "additionalProperties": true
-      },
-      "returnsSchema": {},
-      "tags": [
-        "kind:setter",
-        "safety:write"
-      ]
-    },
-    {
-      "name": "@rightplace/local-folder.openWith",
-      "category": "system",
-      "permission": "local_folder:system",
-      "defaultEnabled": true,
-      "description": "Open a file with the OS-default app (or specified app id).",
-      "handler": "backend",
-      "paramsSchema": {
-        "type": "object",
-        "properties": {
-          "path": {
-            "type": "string"
-          },
-          "appId": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "path"
-        ],
-        "additionalProperties": false
-      },
-      "returnsSchema": {},
-      "tags": [
-        "kind:action",
-        "safety:write"
-      ]
-    },
-    {
-      "name": "@rightplace/local-folder.setCache",
-      "category": "system",
-      "permission": "local_folder:write",
-      "defaultEnabled": true,
-      "description": "Persist a small string into the applet's session cache (UI bookkeeping).",
-      "handler": "backend",
-      "paramsSchema": {
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string"
-          },
-          "value": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "key",
-          "value"
         ],
         "additionalProperties": true
       },
@@ -741,14 +659,12 @@
     "@rightplace/local-folder.createFile",
     "@rightplace/local-folder.createFolder",
     "@rightplace/local-folder.delete",
+    "@rightplace/local-folder.trash",
     "@rightplace/local-folder.rename",
     "@rightplace/local-folder.copyFiles",
     "@rightplace/local-folder.moveFiles",
     "@rightplace/local-folder.gitIgnoredPaths",
-    "@rightplace/local-folder.clipboardCopyFiles",
     "@rightplace/local-folder.updateResource",
-    "@rightplace/local-folder.openWith",
-    "@rightplace/local-folder.setCache",
     "@rightplace/local-folder.resourceContentChanged"
   ],
   "toolVersion": "2026-05-08-000000",
@@ -785,11 +701,7 @@
       "id": "files-widget",
       "label": "Files",
       "iconName": "FolderOpen",
-      "matchType": [
-        "files",
-        "folder-browse"
-      ],
-      "exportName": "WidgetPanel",
+      "matchType": "folder",
       "order": 50
     }
   ],
@@ -878,23 +790,6 @@
       ]
     },
     {
-      "id": "open-file-in-external-app",
-      "title": "Open a File in an External App",
-      "description": "Hand a file off to the user's preferred external application (VS Code, Preview, an image editor, a browser) via `@rightplace/local-folder.openWith`. The host shells out to the OS handler — no in-app preview is rendered.",
-      "path": "skills/open-file-in-external-app.md",
-      "requires": [
-        {
-          "method": "@rightplace/local-folder.openWith"
-        },
-        {
-          "method": "@rightplace/local-folder.stat"
-        },
-        {
-          "method": "@rightplace/local-folder.copyFiles"
-        }
-      ]
-    },
-    {
       "id": "read-and-write-files",
       "title": "Read and Write Files in a Local Folder",
       "description": "Open a file's contents (text via `@rightplace/local-folder.readFile`, binary via `@rightplace/local-folder.readFileBase64`), and write changes back via `@rightplace/local-folder.writeFile` (text) or `@rightplace/local-folder.writeBinary`...",
@@ -938,6 +833,7 @@
       "@rightplace/local-folder.createFile",
       "@rightplace/local-folder.createFolder",
       "@rightplace/local-folder.delete",
+      "@rightplace/local-folder.trash",
       "@rightplace/local-folder.rename",
       "@rightplace/local-folder.copyFiles",
       "@rightplace/local-folder.moveFiles",
@@ -954,6 +850,7 @@
       "@rightplace/local-folder.createFile",
       "@rightplace/local-folder.createFolder",
       "@rightplace/local-folder.delete",
+      "@rightplace/local-folder.trash",
       "@rightplace/local-folder.rename",
       "@rightplace/local-folder.copyFiles",
       "@rightplace/local-folder.moveFiles",

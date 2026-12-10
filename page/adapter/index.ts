@@ -18,6 +18,7 @@ export function createLocalFolderDataSource(ctx: AppletCtx): LocalFolderDataSour
     createFile: "@rightplace/local-folder.createFile",
     createFolder: "@rightplace/local-folder.createFolder",
     delete: "@rightplace/local-folder.delete",
+    trash: "@rightplace/local-folder.trash",
     rename: "@rightplace/local-folder.rename",
     copyFiles: "@rightplace/local-folder.copyFiles",
     moveFiles: "@rightplace/local-folder.moveFiles",

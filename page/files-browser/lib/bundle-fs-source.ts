@@ -28,6 +28,7 @@ export interface FsAdapter {
   createFile(args: { path: string; basePath: string }): Promise<void>;
   createFolder(args: { path: string; basePath: string }): Promise<void>;
   delete(args: { path: string; basePath: string }): Promise<void>;
+  trash(args: { path: string; basePath: string }): Promise<void>;
   rename(args: {
     oldPath: string;
     newPath: string;
@@ -132,6 +133,14 @@ export async function deleteEntry(
   basePath: string,
 ): Promise<void> {
   await adapter.delete({ path, basePath });
+}
+
+export async function trashEntry(
+  adapter: FsAdapter,
+  path: string,
+  basePath: string,
+): Promise<void> {
+  await adapter.trash({ path, basePath });
 }
 
 export async function renameEntry(

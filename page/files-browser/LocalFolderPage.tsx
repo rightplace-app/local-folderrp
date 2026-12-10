@@ -26,7 +26,7 @@ import {
   createBundleFsSource,
   createFile,
   createFolder,
-  deleteEntry,
+  trashEntry,
   renameEntry,
   moveFiles,
   copyFiles,
@@ -245,6 +245,9 @@ function LocalFolderBrowser({
   const [gridSize, setGridSize] = useAtom(gridSizeAtom);
   const tableSelectedRef = useRef(tableSelected);
   tableSelectedRef.current = tableSelected;
+  // Bumped when a background re-read finds a change, so the tree source is rebuilt from the
+  // refreshed listings.
+  const [listingVersion, setListingVersion] = useState(0);
   // Async tree source
   const { source, initialData } = useMemo(() => {
     const fs = createBundleFsSource(adapter, rootPath);
@@ -264,7 +267,7 @@ function LocalFolderBrowser({
       },
     };
     return { source, initialData: restored };
-  }, [adapter, rootPath, listingCache]);
+  }, [adapter, rootPath, listingCache, listingVersion]);
   const { data, loadingIds, rootsLoading, loadChildren, reloadFolder: reloadTreeFolder } = useAsyncTree({
     source,
     initialData,
@@ -293,6 +296,39 @@ function LocalFolderBrowser({
   const { openTab } = usePaneActions();
   const paneId = usePaneId();
   const isTabActive = useIsTabActive();
+
+  // A folder can change outside this page (a file added in a subfolder by another program or
+  // Applet), and the listings are kept between visits. Re-read every listed folder whenever the
+  // page is shown or the window regains focus, and rebuild the tree only if something differs.
+  useEffect(() => {
+    if (!hydrated || !isTabActive) return;
+    let cancelled = false;
+    let running = false;
+    let lastRun = 0;
+    const revalidate = () => {
+      if (running || document.visibilityState === "hidden" || Date.now() - lastRun < 1000) return;
+      running = true;
+      lastRun = Date.now();
+      const fs = createBundleFsSource(adapter, rootPath);
+      void listingCache
+        .refresh(rootPath, (path) => (path === rootPath ? fs.fetchRoots() : fs.fetchChildren(path)))
+        .then((changed) => { if (changed && !cancelled) setListingVersion((v) => v + 1); })
+        .catch(() => {})
+        .finally(() => { running = false; });
+    };
+    revalidate();
+    // The host does not watch an external folder, so a change made while this page stays in
+    // view (a terminal or an agent working beside it) is only seen by asking again.
+    const timer = window.setInterval(revalidate, 4000);
+    window.addEventListener("focus", revalidate);
+    document.addEventListener("visibilitychange", revalidate);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", revalidate);
+      document.removeEventListener("visibilitychange", revalidate);
+    };
+  }, [hydrated, isTabActive, adapter, rootPath, listingCache]);
   const tabProject = useTabProject();
   const dropZoneRootRef = useRef<HTMLDivElement>(null);
   const [dragFileCount, setDragFileCount] = useState(0);
@@ -874,27 +910,27 @@ function LocalFolderBrowser({
         separator,
         { label: "Rename", icon: Pencil, onAction: () => setRenamingId(node.id) },
         {
-          label: "Delete", icon: Trash2, danger: true,
+          label: "Move to Trash", icon: Trash2, danger: true,
           onAction: async () => {
             const ids = selSnap.includes(node.id) ? selSnap : [node.id];
             const count = ids.length;
             const ok = await confirm({
-              title: count > 1 ? `Delete ${count} items?` : "Delete",
+              title: count > 1 ? `Move ${count} items to Trash?` : "Move to Trash",
               description: count > 1
-                ? "These items will be permanently deleted."
-                : `Delete "${node.name}"?`,
-              confirmLabel: "Delete",
+                ? "These items will be moved to the Trash."
+                : `Move "${node.name}" to the Trash?`,
+              confirmLabel: "Move to Trash",
               variant: "danger",
             });
             if (!ok) return;
             const affectedParents = new Set<string>();
             for (const id of ids) {
               try {
-                await deleteEntry(adapter, id, rootPath);
+                await trashEntry(adapter, id, rootPath);
                 const parentPath = id.substring(0, id.lastIndexOf("/"));
                 affectedParents.add(parentPath || "");
               } catch (err) {
-                console.error("Delete failed:", err);
+                console.error("Move to Trash failed:", err);
               }
             }
             for (const parent of affectedParents) {
