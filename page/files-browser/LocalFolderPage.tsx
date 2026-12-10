@@ -399,6 +399,53 @@ function LocalFolderBrowser({
     }
   }, [data, loadChildren]);
 
+  // Recursive search: the sidebar matches names in the whole tree; the table
+  // header matches names and file contents below the shown folder.
+  const searchTree = useCallback(async (query: string, signal: AbortSignal): Promise<FileNode[]> => {
+    const found = await adapter.searchEntries({ path: rootPath, basePath: rootPath, query });
+    return signal.aborted ? [] : (found as FileNode[]);
+  }, [adapter, rootPath]);
+  const searchFolder = useCallback(async (query: string, folderId: string | null, signal: AbortSignal): Promise<FileNode[]> => {
+    const found = await adapter.searchEntries({ path: folderId ?? rootPath, basePath: rootPath, query, content: true });
+    return signal.aborted ? [] : (found as FileNode[]);
+  }, [adapter, rootPath]);
+
+  // Open a folder that may sit below folders the tree has not loaded yet:
+  // load each ancestor in turn, expand them, then show the folder.
+  const revealFolder = useCallback(async (folderId: string, name: string) => {
+    const sep = rootPath.includes("\\") && !rootPath.includes("/") ? "\\" : "/";
+    const parts = folderId.slice(rootPath.length).split(/[\\/]/).filter(Boolean);
+    const chain: string[] = [];
+    let current = rootPath;
+    for (const part of parts) {
+      current = current.endsWith(sep) ? current + part : current + sep + part;
+      chain.push(current);
+    }
+    setExpanded(prev => [...new Set([...prev, ...chain.slice(0, -1)])]);
+    for (const id of chain.slice(0, -1)) await loadChildren(id);
+    setActiveFolder({ id: folderId, name, type: "folder" });
+    setFolderSelected(folderId === rootPath ? [] : [folderId]);
+    await loadChildren(folderId);
+  }, [rootPath, loadChildren, setExpanded, setFolderSelected]);
+
+  const handleSearchResultSelect = useCallback((node: FileNode) => {
+    if (node.type === "folder") {
+      void revealFolder(node.id, node.name);
+      setTableSelected([]);
+      return;
+    }
+    const cut = Math.max(node.id.lastIndexOf("/"), node.id.lastIndexOf("\\"));
+    const parentId = cut > 0 ? node.id.slice(0, cut) : rootPath;
+    if (parentId.length <= rootPath.length) {
+      setActiveFolder(null);
+      setFolderSelected([]);
+    } else {
+      const nameAt = Math.max(parentId.lastIndexOf("/"), parentId.lastIndexOf("\\")) + 1;
+      void revealFolder(parentId, parentId.slice(nameAt));
+    }
+    setTableSelected([node.id]);
+  }, [revealFolder, rootPath, setFolderSelected, setTableSelected]);
+
   // Refresh a parent folder helper
   const refreshParent = useCallback((childId: string) => {
     const parentPath = childId.substring(0, childId.lastIndexOf("/"));
@@ -896,6 +943,9 @@ function LocalFolderBrowser({
         favourites={favourites}
         onRemoveFavourite={removeFavourite}
         onNavigateToFavourite={handleNavigateToFavourite}
+        onSearch={searchTree}
+        searchRootPath={rootPath}
+        onSearchResultSelect={handleSearchResultSelect}
         missingFavouriteIds={missingFavouriteIds}
         renamingId={renamingId}
         onRename={handleRename}
@@ -904,6 +954,7 @@ function LocalFolderBrowser({
       <FileTable
         node={activeFolder}
         rootData={data}
+        onSearch={searchFolder}
         scrollRef={tableScroll.scrollRef}
         viewportRetention={tableScroll}
         onNavigate={(node) => {

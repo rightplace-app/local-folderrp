@@ -91,6 +91,11 @@ impl Folder<'_> {
         let raw = self.call("list", json!({ "path": dir, "options": options }))?;
         to_entries(&raw)
     }
+    /// Files below `dir` whose text content contains `query` (Core's
+    /// ignore-aware walker; relative `filePath`s).
+    pub fn search_content(&self, dir: &str, query: &str) -> R {
+        self.call("search", json!({ "path": dir, "query": query, "options": {} }))
+    }
     pub fn stat(&self, path: &str) -> R {
         self.call("stat", json!({ "path": path }))
     }
@@ -162,9 +167,9 @@ pub fn absolute(base_path: &str, relative: &str) -> String {
 
 /// A normalized `ResourceFileEntry` (`toEntries` of host-ctx.ts).
 pub struct Entry {
-    path: String,
+    pub path: String,
     pub name: String,
-    directory: bool,
+    pub directory: bool,
     size: Option<Value>,
     modified_at: Option<Value>,
     pub ignored: bool,

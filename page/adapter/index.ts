@@ -10,6 +10,7 @@ export type { LocalFolderDataSource } from "./types.js";
 export function createLocalFolderDataSource(ctx: AppletCtx): LocalFolderDataSource {
   return createHostMethodAdapter(ctx, {
     listEntries: "@rightplace/local-folder.listEntries",
+    searchEntries: "@rightplace/local-folder.searchEntries",
     readFile: "@rightplace/local-folder.readFile",
     readFileBase64: "@rightplace/local-folder.readFileBase64",
     stat: "@rightplace/local-folder.stat",

@@ -191,6 +191,45 @@
       ]
     },
     {
+      "name": "@rightplace/local-folder.searchEntries",
+      "category": "files",
+      "permission": "local_folder:read",
+      "defaultEnabled": true,
+      "description": "Search the whole folder tree under path (recursively, skipping git-ignored entries) for files and folders whose name contains query, case-insensitive. With content: true, also returns files whose text contains query. Returns a flat list of entries with absolute ids (at most maxResults, 500 at most).",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          },
+          "query": {
+            "type": "string"
+          },
+          "content": {
+            "type": "boolean"
+          },
+          "maxResults": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "path",
+          "basePath",
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:getter",
+        "safety:read-only"
+      ]
+    },
+    {
       "name": "@rightplace/local-folder.readFile",
       "category": "files",
       "permission": "local_folder:read",
@@ -651,6 +690,7 @@
   "tools": [
     "@rightplace/local-folder.health",
     "@rightplace/local-folder.listEntries",
+    "@rightplace/local-folder.searchEntries",
     "@rightplace/local-folder.readFile",
     "@rightplace/local-folder.readFileBase64",
     "@rightplace/local-folder.stat",
@@ -825,6 +865,7 @@
   "nativeCapabilities": {
     "isolatedMethods": [
       "@rightplace/local-folder.listEntries",
+      "@rightplace/local-folder.searchEntries",
       "@rightplace/local-folder.readFile",
       "@rightplace/local-folder.readFileBase64",
       "@rightplace/local-folder.stat",
@@ -842,6 +883,7 @@
     ],
     "browserIsolatedMethods": [
       "@rightplace/local-folder.listEntries",
+      "@rightplace/local-folder.searchEntries",
       "@rightplace/local-folder.readFile",
       "@rightplace/local-folder.readFileBase64",
       "@rightplace/local-folder.stat",

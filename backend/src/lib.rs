@@ -34,6 +34,7 @@ rp_applet_guest::methods! {
     health => health,
     getResourceContext => get_resource_context,
     listEntries => list_entries,
+    searchEntries => search_entries,
     readFile => read_file,
     readFileBase64 => read_file_base64,
     stat => stat,
@@ -131,6 +132,79 @@ fn list_entries(ctx: &Ctx, params: Value) -> R {
     let entries = folder.list(&folder.relative_to(&base, &path)?, Value::Object(options))?;
     Ok(Value::Array(entries.iter().map(|e| files::to_fs_entry(&base, e)).collect()))
 }
+/// Results `searchEntries` returns at most, unless the caller asks for fewer.
+const SEARCH_MAX_RESULTS: usize = 500;
+/// Folders one name search lists at most, so a huge tree cannot stall it.
+const SEARCH_MAX_FOLDERS: usize = 5000;
+
+/// Case-insensitive name match of a `searchEntries` query.
+fn name_matches(name: &str, query_lower: &str) -> bool {
+    name.to_lowercase().contains(query_lower)
+}
+
+/// Every entry below `path` whose name contains `query` (case-insensitive),
+/// walking the whole subtree breadth-first and skipping git-ignored entries.
+/// With `content: true` it adds the files whose text contains `query`.
+/// Returns the `listEntries` entry shape, flat, with absolute ids.
+fn search_entries(ctx: &Ctx, params: Value) -> R {
+    let args = pick(
+        &params,
+        &[("path", Kind::Str), ("basePath", Kind::Str), ("query", Kind::Str)],
+        &[("content", Kind::Bool), ("maxResults", Kind::Num)],
+    )?;
+    let (path, base) = path_base(&args);
+    let query = args["query"].as_str().unwrap_or_default().trim().to_owned();
+    if query.is_empty() {
+        return Ok(json!([]));
+    }
+    let limit = args
+        .get("maxResults")
+        .and_then(Value::as_f64)
+        .filter(|n| n.is_finite() && *n >= 1.0)
+        .map_or(SEARCH_MAX_RESULTS, |n| (n as usize).min(SEARCH_MAX_RESULTS));
+    let folder = files::open(ctx, PROFILE, PREFIX)?;
+    let start = folder.relative_to(&base, &path)?;
+    let query_lower = query.to_lowercase();
+
+    let mut found: Vec<Value> = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    let mut queue = std::collections::VecDeque::from([start.clone()]);
+    let mut listed = 0usize;
+    while let Some(dir) = queue.pop_front() {
+        if found.len() >= limit || listed >= SEARCH_MAX_FOLDERS {
+            break;
+        }
+        listed += 1;
+        // A folder that cannot be read (permissions, removed meanwhile) is skipped.
+        let Ok(entries) = folder.list(&dir, json!({ "depth": 1, "markIgnored": true })) else { continue };
+        for entry in entries.iter().filter(|e| !e.ignored) {
+            if entry.directory {
+                queue.push_back(entry.path.clone());
+            }
+            if found.len() < limit && name_matches(&entry.name, &query_lower) {
+                seen.insert(entry.path.clone());
+                found.push(files::to_fs_entry(&base, entry));
+            }
+        }
+    }
+
+    if args.get("content").and_then(Value::as_bool) == Some(true) && found.len() < limit {
+        let hits = folder.search_content(&start, &query)?;
+        for file in hits.get("files").and_then(Value::as_array).into_iter().flatten() {
+            if found.len() >= limit {
+                break;
+            }
+            let Some(rel) = file.get("filePath").and_then(Value::as_str) else { continue };
+            if !seen.insert(rel.to_owned()) {
+                continue;
+            }
+            let name = file.get("fileName").and_then(Value::as_str).unwrap_or(rel);
+            found.push(json!({ "id": files::absolute(&base, rel), "name": name, "type": "file" }));
+        }
+    }
+    Ok(Value::Array(found))
+}
+
 fn read_file(ctx: &Ctx, params: Value) -> R {
     let args = pick(&params, PATH_BASE, &[])?;
     let (path, base) = path_base(&args);

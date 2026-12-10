@@ -30,6 +30,14 @@ export interface LocalFolderDataSource {
     depth?: number;
     foldersOnly?: boolean;
   }): Promise<FileEntryDto[]>;
+  /** Entries below `path` whose name (or, with `content`, text) contains `query`; flat, absolute ids. */
+  searchEntries(args: {
+    path: string;
+    basePath: string;
+    query: string;
+    content?: boolean;
+    maxResults?: number;
+  }): Promise<Array<{ id: string; name: string; type: "file" | "folder"; size?: number; modifiedAt?: number }>>;
   readFile(args: { path: string; basePath: string }): Promise<FileReadResult>;
   readFileBase64(args: { path: string; basePath: string }): Promise<string>;
   stat(args: { path: string; basePath: string }): Promise<FileStat>;

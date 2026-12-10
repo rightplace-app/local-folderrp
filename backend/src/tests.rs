@@ -43,3 +43,17 @@ fn absolute_paths_follow_node_path() {
     assert_eq!(files::absolute("/r/x/..", "a/b"), "/r/a/b");
     assert_eq!(files::absolute("/", "a"), "/a");
 }
+
+#[test]
+fn search_names_match_case_insensitively() {
+    assert!(name_matches("ViteConfig.ts", "vite"));
+    assert!(name_matches("my-vite", "vite"));
+    assert!(!name_matches("index.ts", "vite"));
+}
+
+#[test]
+fn search_entries_needs_path_base_and_query() {
+    let err = search_entries(&ctx(), json!({ "path": "/a", "basePath": "/a" })).unwrap_err();
+    assert_eq!(err.code.as_deref(), Some("invalid_params"));
+    assert_eq!(search_entries(&ctx(), json!({ "path": "/a", "basePath": "/a", "query": "  " })).unwrap(), json!([]));
+}
