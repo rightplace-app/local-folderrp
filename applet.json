@@ -6,7 +6,7 @@
     "methodsEntry": "dist/methods.wasm"
   },
   "id": "@rightplace/local-folder",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "package": {
     "sdkVersion": "^0.1.0",
     "minHostVersion": "1.0.0-rc.20",
@@ -195,7 +195,7 @@
       "category": "files",
       "permission": "local_folder:read",
       "defaultEnabled": true,
-      "description": "Search the whole folder tree under path (recursively, skipping git-ignored entries) for files and folders whose name contains query, case-insensitive. With content: true, also returns files whose text contains query. Returns a flat list of entries with absolute ids (at most maxResults, 500 at most).",
+      "description": "Search the whole folder tree under path (recursively, skipping git-ignored entries) for files and folders whose name contains query, case-insensitive. With content: true, also returns files whose text contains query; names: false skips the name walk and returns only the content matches. Returns a flat list of entries with absolute ids (at most maxResults, 500 at most).",
       "handler": "backend",
       "paramsSchema": {
         "type": "object",
@@ -210,6 +210,9 @@
             "type": "string"
           },
           "content": {
+            "type": "boolean"
+          },
+          "names": {
             "type": "boolean"
           },
           "maxResults": {

@@ -409,14 +409,34 @@ function LocalFolderBrowser({
   // header search runs, off when it ends or a newer query / a cleared field aborts it.
   const [searching, setSearching] = useState(false);
   const searchSeq = useRef(0);
-  const searchFolder = useCallback(async (query: string, folderId: string | null, signal: AbortSignal): Promise<FileNode[]> => {
+  // Names first, contents after: with a host that takes partial results (`emit`) the
+  // name matches show at once and the slower content matches are added when they arrive.
+  // An older host passes no `emit`, so it gets both in one call, as before.
+  const searchFolder = useCallback(async (
+    query: string,
+    folderId: string | null,
+    signal: AbortSignal,
+    emit?: (partial: FileNode[]) => void,
+  ): Promise<FileNode[]> => {
     const seq = ++searchSeq.current;
     const done = () => { if (seq === searchSeq.current) setSearching(false); };
     signal.addEventListener("abort", done, { once: true });
     setSearching(true);
+    const path = folderId ?? rootPath;
     try {
-      const found = await adapter.searchEntries({ path: folderId ?? rootPath, basePath: rootPath, query, content: true });
-      return signal.aborted ? [] : (found as FileNode[]);
+      if (!emit) {
+        const found = await adapter.searchEntries({ path, basePath: rootPath, query, content: true });
+        return signal.aborted ? [] : (found as FileNode[]);
+      }
+      const names = (await adapter.searchEntries({ path, basePath: rootPath, query })) as FileNode[];
+      if (signal.aborted) return [];
+      emit(names);
+      const contents = (await adapter.searchEntries({
+        path, basePath: rootPath, query, content: true, names: false,
+      })) as FileNode[];
+      if (signal.aborted) return [];
+      const seen = new Set(names.map((n) => n.id));
+      return [...names, ...contents.filter((c) => !seen.has(c.id))];
     } finally {
       done();
     }

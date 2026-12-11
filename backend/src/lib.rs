@@ -144,13 +144,15 @@ fn name_matches(name: &str, query_lower: &str) -> bool {
 
 /// Every entry below `path` whose name contains `query` (case-insensitive),
 /// walking the whole subtree breadth-first and skipping git-ignored entries.
-/// With `content: true` it adds the files whose text contains `query`.
+/// With `content: true` it adds the files whose text contains `query`;
+/// `names: false` skips the name walk, so a caller can show name matches
+/// first and fetch the slower content matches in a second call.
 /// Returns the `listEntries` entry shape, flat, with absolute ids.
 fn search_entries(ctx: &Ctx, params: Value) -> R {
     let args = pick(
         &params,
         &[("path", Kind::Str), ("basePath", Kind::Str), ("query", Kind::Str)],
-        &[("content", Kind::Bool), ("maxResults", Kind::Num)],
+        &[("content", Kind::Bool), ("names", Kind::Bool), ("maxResults", Kind::Num)],
     )?;
     let (path, base) = path_base(&args);
     let query = args["query"].as_str().unwrap_or_default().trim().to_owned();
@@ -168,7 +170,12 @@ fn search_entries(ctx: &Ctx, params: Value) -> R {
 
     let mut found: Vec<Value> = Vec::new();
     let mut seen = std::collections::HashSet::new();
-    let mut queue = std::collections::VecDeque::from([start.clone()]);
+    let walk_names = args.get("names").and_then(Value::as_bool) != Some(false);
+    let mut queue = if walk_names {
+        std::collections::VecDeque::from([start.clone()])
+    } else {
+        std::collections::VecDeque::new()
+    };
     let mut listed = 0usize;
     while let Some(dir) = queue.pop_front() {
         if found.len() >= limit || listed >= SEARCH_MAX_FOLDERS {

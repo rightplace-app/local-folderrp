@@ -36,6 +36,8 @@ export interface LocalFolderDataSource {
     basePath: string;
     query: string;
     content?: boolean;
+    /** `false`: skip the name walk and return only content matches. */
+    names?: boolean;
     maxResults?: number;
   }): Promise<Array<{ id: string; name: string; type: "file" | "folder"; size?: number; modifiedAt?: number }>>;
   readFile(args: { path: string; basePath: string }): Promise<FileReadResult>;
