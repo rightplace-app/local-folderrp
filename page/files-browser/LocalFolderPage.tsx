@@ -405,9 +405,21 @@ function LocalFolderBrowser({
     const found = await adapter.searchEntries({ path: rootPath, basePath: rootPath, query });
     return signal.aborted ? [] : (found as FileNode[]);
   }, [adapter, rootPath]);
+  // `searching` drives "Searching…" in the global footer: on while the newest
+  // header search runs, off when it ends or a newer query / a cleared field aborts it.
+  const [searching, setSearching] = useState(false);
+  const searchSeq = useRef(0);
   const searchFolder = useCallback(async (query: string, folderId: string | null, signal: AbortSignal): Promise<FileNode[]> => {
-    const found = await adapter.searchEntries({ path: folderId ?? rootPath, basePath: rootPath, query, content: true });
-    return signal.aborted ? [] : (found as FileNode[]);
+    const seq = ++searchSeq.current;
+    const done = () => { if (seq === searchSeq.current) setSearching(false); };
+    signal.addEventListener("abort", done, { once: true });
+    setSearching(true);
+    try {
+      const found = await adapter.searchEntries({ path: folderId ?? rootPath, basePath: rootPath, query, content: true });
+      return signal.aborted ? [] : (found as FileNode[]);
+    } finally {
+      done();
+    }
   }, [adapter, rootPath]);
 
   // Open a folder that may sit below folders the tree has not loaded yet:
@@ -884,6 +896,22 @@ function LocalFolderBrowser({
   }, [activeFolder, rootPath, reloadFolder]);
 
 
+  // Counts, selection and search state go to the global footer (ctx.sdk.workspaces.setFooter).
+  // The table's own footer stays only in grid view, where it carries the thumbnail size slider.
+  useEffect(() => {
+    if (!footerInfo) return;
+    const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+    const parts: string[] = [];
+    if (footerInfo.folderCount > 0) parts.push(plural(footerInfo.folderCount, "folder"));
+    if (footerInfo.fileCount > 0) parts.push(plural(footerInfo.fileCount, "file"));
+    const items: { text: string; tone?: "muted" }[] = [{ text: parts.join(", ") || "Empty" }];
+    if (footerInfo.selectedCount > 0) items.push({ text: `${footerInfo.selectedCount} selected`, tone: "muted" });
+    if (searching) items.push({ text: "Searching…", tone: "muted" });
+    else if (footerInfo.isFiltered) items.push({ text: `${footerInfo.filteredCount} shown`, tone: "muted" });
+    ctx.sdk.workspaces?.setFooter?.({ items })?.catch(() => {});
+  }, [ctx, footerInfo, searching]);
+  useEffect(() => () => { ctx.sdk.workspaces?.setFooter?.(null)?.catch(() => {}); }, [ctx]);
+
   return (
     <div ref={dropZoneRootRef} className="comp-local-folder-page flex h-full w-full min-h-0 relative">
       {isExternalDragOver && (
@@ -1028,6 +1056,7 @@ function LocalFolderBrowser({
         preventDefaultDrag={false}
         multiSelect
         onFooterInfo={setFooterInfo}
+        hideFooter={viewMode !== "grid"}
         creating={creating}
         onCreate={handleCreate}
         onCreateCancel={() => setCreating(null)}
@@ -1036,17 +1065,6 @@ function LocalFolderBrowser({
         onRenameCancel={() => setRenamingId(null)}
       />
       {ctxMenu && <ContextMenu state={ctxMenu} onClose={dismiss} />}
-      {/* Status row: a framed page draws its own footer. */}
-      {footerInfo && (
-        <div
-          className="page-local-folder__footer flex items-center gap-3 border-t border-border px-3 shrink-0"
-          style={{ height: "var(--toolbar-height, 32px)" }}
-        >
-          <span>{footerInfo.folderCount} folders, {footerInfo.fileCount} files</span>
-          {footerInfo.selectedCount > 0 && <span className="opacity-70">{footerInfo.selectedCount} selected</span>}
-          {footerInfo.isFiltered && <span className="opacity-70">{footerInfo.filteredCount} of {footerInfo.totalCount} shown</span>}
-        </div>
-      )}
     </div>
   );
 }
