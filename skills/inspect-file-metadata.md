@@ -11,12 +11,12 @@ Look up a single entry's metadata — size, modified time, directory flag — vi
 
 ## Steps
 
-2. **Call `@rightplace/local-folder.stat`** with `{ path, basePath }`. Returns `{ size, modified_at, is_dir }`.
+1. **Call `@rightplace/local-folder.stat`** with `{ path, basePath }`. Returns `{ size, modified_at, is_dir }`.
    - `size` is bytes. For directories the value may be `0` or implementation-defined — don't rely on it.
    - `modified_at` is a unix timestamp (seconds), or `null` if the FS doesn't track mtime.
    - `is_dir: true` for directories, `false` for files. Other entry types (symlinks, sockets) follow the host's policy — don't assume.
 
-3. **Render.** Format size + a human-friendly date. For batch summaries, list `{ path, size, modified_at, type }` rows.
+2. **Render.** Format size + a human-friendly date. For batch summaries, list `{ path, size, modified_at, type }` rows.
 
 ## Branching patterns
 

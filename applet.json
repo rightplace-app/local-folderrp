@@ -794,9 +794,6 @@
         },
         {
           "method": "@rightplace/local-folder.listEntries"
-        },
-        {
-          "method": "@rightplace/local-folder.openWith"
         }
       ]
     },
