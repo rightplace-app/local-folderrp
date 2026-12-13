@@ -176,14 +176,24 @@ function LocalFolderBrowser({
     }
   }, [resourceId, config, adapter]);
 
-  const addFavourite = useCallback((node: FileNode) => {
-    if (favourites.some(f => f.id === node.id)) return;
-    persistFavourites([...favourites, { id: node.id, name: node.name, type: node.type }]);
+  const addFavourites = useCallback((nodes: FavouriteItem[]) => {
+    const added = nodes.filter((n, i) =>
+      !favourites.some(f => f.id === n.id) && nodes.findIndex(m => m.id === n.id) === i);
+    if (added.length === 0) return;
+    persistFavourites([
+      ...favourites,
+      ...added.map(n => ({ id: n.id, name: n.name, type: n.type })),
+    ]);
+  }, [favourites, persistFavourites]);
+
+  const removeFavourites = useCallback((ids: string[]) => {
+    const drop = new Set(ids);
+    persistFavourites(favourites.filter(f => !drop.has(f.id)));
   }, [favourites, persistFavourites]);
 
   const removeFavourite = useCallback((id: string) => {
-    persistFavourites(favourites.filter(f => f.id !== id));
-  }, [favourites, persistFavourites]);
+    removeFavourites([id]);
+  }, [removeFavourites]);
 
   const isFavourite = useCallback((id: string) => {
     return favourites.some(f => f.id === id);
@@ -747,6 +757,14 @@ function LocalFolderBrowser({
       e.stopPropagation();
       // Snapshot selection at context-menu-open time to avoid stale closures
       const selSnap = [...tableSelectedRef.current];
+      // The menu acts on the whole selection when the clicked row is part of it.
+      const targetIds = selSnap.includes(node.id) ? selSnap : [node.id];
+      const isMulti = targetIds.length > 1;
+      const targetNodes: FavouriteItem[] = targetIds.map(id => {
+        if (id === node.id) return { id, name: node.name, type: node.type };
+        const n = findNodeById(data, id);
+        return { id, name: n?.name ?? pathBasename(id, id), type: (n?.type ?? "file") as "file" | "folder" };
+      });
       const fileItems: ContextMenuItem[] = [];
 
       if (node.type === "folder") {
@@ -766,21 +784,28 @@ function LocalFolderBrowser({
         );
       }
 
-      // Favourite toggle
-      if (isFavourite(node.id)) {
+      // Favourite toggle: "Remove" only when every target is already a favourite.
+      if (targetIds.every(id => isFavourite(id))) {
         fileItems.push(
-          { label: "Remove from Favourite", icon: StarOff, onAction: () => removeFavourite(node.id) },
+          { label: "Remove from Favourite", icon: StarOff, onAction: () => removeFavourites(targetIds) },
         );
       } else {
         fileItems.push(
-          { label: "Save to Favourite", icon: Star, onAction: () => addFavourite(node) },
+          { label: "Save to Favourite", icon: Star, onAction: () => addFavourites(targetNodes) },
         );
       }
       fileItems.push(separator);
 
+      if (!isMulti) {
+        fileItems.push(
+          { label: "Copy Path", icon: Copy, onAction: () => { void ctx.sdk.clipboard?.write(node.id); } },
+        );
+      }
       fileItems.push(
-        { label: "Copy Path", icon: Copy, onAction: () => { void ctx.sdk.clipboard?.write(node.id); } },
-        { label: "Reveal in Finder", icon: ExternalLink, onAction: () => { ctx.sdk.localFiles?.reveal(node.id).catch(() => {}); } },
+        {
+          label: "Reveal in Finder", icon: ExternalLink,
+          onAction: () => { ctx.sdk.localFiles?.reveal(isMulti ? targetIds : node.id).catch(() => {}); },
+        },
         separator,
         {
           label: "Copy", icon: Copy, shortcut: "\u2318C",
@@ -814,9 +839,11 @@ function LocalFolderBrowser({
         });
       }
 
+      fileItems.push(separator);
+      if (!isMulti) {
+        fileItems.push({ label: "Rename", icon: Pencil, onAction: () => setRenamingId(node.id) });
+      }
       fileItems.push(
-        separator,
-        { label: "Rename", icon: Pencil, onAction: () => setRenamingId(node.id) },
         {
           label: "Move to Trash", icon: Trash2, danger: true,
           onAction: async () => {
@@ -853,7 +880,7 @@ function LocalFolderBrowser({
       setCtxMenu({ x: e.clientX, y: e.clientY, items: merged });
     },
     [loadChildren, reloadFolder, buildPaneMenu, dismiss, rootPath, tableSelected, data,
-     refreshParent, copy, cut, paste, canPaste, pasteLabel, isFavourite, addFavourite, removeFavourite, confirm, openInDefaultApp, ctx],
+     refreshParent, copy, cut, paste, canPaste, pasteLabel, isFavourite, addFavourites, removeFavourites, confirm, openInDefaultApp, ctx],
   );
 
   const handleEmptyContextMenu = useCallback((e: React.MouseEvent) => {
