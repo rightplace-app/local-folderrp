@@ -1017,6 +1017,7 @@ function LocalFolderBrowser({
         sidebarModes
         favourites={favourites}
         onRemoveFavourite={removeFavourite}
+        onRemoveFavourites={removeFavourites}
         onNavigateToFavourite={handleNavigateToFavourite}
         onSearch={searchTree}
         searchRootPath={rootPath}
