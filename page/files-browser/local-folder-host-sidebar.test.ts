@@ -241,3 +241,9 @@ describe("dispatchLocalFolderSidebarAction", () => {
     expect(handlers.removeFavourites).toHaveBeenLastCalledWith(["/root/docs", "/root/gone.txt"]);
   });
 });
+
+describe("buildLocalFolderSidebarModel density", () => {
+  it("requests compact row height for the host sidebar", () => {
+    expect(buildLocalFolderSidebarModel(baseInput()).density).toBe("compact");
+  });
+});

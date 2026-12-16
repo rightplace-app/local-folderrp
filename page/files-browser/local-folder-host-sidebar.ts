@@ -133,6 +133,7 @@ export function buildLocalFolderSidebarModel(input: BuildLocalFolderSidebarModel
       items: toolbarItems,
     },
     ...(notice ? { notice } : {}),
+    density: "compact",
     body,
     ...(input.renamingId ? { editing: { blockId: "folders", kind: "rename" as const, id: input.renamingId } } : {}),
   };
