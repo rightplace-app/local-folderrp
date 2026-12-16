@@ -13,11 +13,17 @@ import {
   viewModeAtom,
   gridSizeAtom,
 } from "../state/atoms.js";
-import type { AppletCtx } from "@rightplace/applet-sdk/v2";
+import type { AppletCtx, SidebarModel } from "@rightplace/applet-sdk/v2";
+import { useSidebarHost } from "@rightplace/applet-sdk/v2";
 import { useConfirm, ContextMenu, Button } from "@rightplace/ui";
 import type { ContextMenuState, ContextMenuItem } from "@rightplace/ui";
-import { useAsyncTree, FileNavigator, findNodeById, FileTable } from "@rightplace/file-navigator";
+import { useAsyncTree, useAsyncSearch, FileNavigator, findNodeById, FileTable } from "@rightplace/file-navigator";
 import type { FileNode, FileTableViewMode, FileTableFooterInfo, FavouriteItem, AsyncFileSource } from "@rightplace/file-navigator";
+import {
+  buildLocalFolderSidebarModel,
+  dispatchLocalFolderSidebarAction,
+  type LocalFolderSidebarMode,
+} from "./local-folder-host-sidebar.js";
 import {
   createBundleFsSource,
   type FsAdapter,
@@ -329,6 +335,9 @@ function LocalFolderBrowser({
   // Creating / renaming state
   const [creating, setCreating] = useState<{ parentId: string; type: "file" | "folder" } | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [sidebarMode, setSidebarMode] = useState<LocalFolderSidebarMode>("nav");
+  const [sidebarQuery, setSidebarQuery] = useState("");
+  const [favouriteSelection, setFavouriteSelection] = useState<string[]>([]);
 
   // Restore guard for the active-folder one-shot below. Declared up
   // here so the mirror effect (next) can read it — JS const TDZ would
@@ -415,6 +424,7 @@ function LocalFolderBrowser({
     const found = await adapter.searchEntries({ path: rootPath, basePath: rootPath, query });
     return signal.aborted ? [] : (found as FileNode[]);
   }, [adapter, rootPath]);
+  const sidebarSearch = useAsyncSearch(sidebarQuery, searchTree, rootPath);
   // `searching` drives "Searching…" in the global footer: on while the newest
   // header search runs, off when it ends or a newer query / a cleared field aborts it.
   const [searching, setSearching] = useState(false);
@@ -752,9 +762,8 @@ function LocalFolderBrowser({
   // Context menu
   const separator: ContextMenuItem = { label: "", separator: true, onAction: () => {} };
 
-  const buildContextMenu = useCallback(
-    (node: FileNode, e: React.MouseEvent) => {
-      e.stopPropagation();
+  const buildNodeMenuItems = useCallback(
+    (node: FileNode): ContextMenuItem[] => {
       // Snapshot selection at context-menu-open time to avoid stale closures
       const selSnap = [...tableSelectedRef.current];
       // The menu acts on the whole selection when the clicked row is part of it.
@@ -876,15 +885,18 @@ function LocalFolderBrowser({
         },
       );
 
-      const merged = buildPaneMenu(dismiss, fileItems);
-      setCtxMenu({ x: e.clientX, y: e.clientY, items: merged });
+      return buildPaneMenu(dismiss, fileItems);
     },
     [loadChildren, reloadFolder, buildPaneMenu, dismiss, rootPath, tableSelected, data,
      refreshParent, copy, cut, paste, canPaste, pasteLabel, isFavourite, addFavourites, removeFavourites, confirm, openInDefaultApp, ctx],
   );
 
-  const handleEmptyContextMenu = useCallback((e: React.MouseEvent) => {
+  const handleContextMenu = useCallback((node: FileNode, e: React.MouseEvent) => {
     e.stopPropagation();
+    setCtxMenu({ x: e.clientX, y: e.clientY, items: buildNodeMenuItems(node) });
+  }, [buildNodeMenuItems]);
+
+  const buildEmptyMenuItems = useCallback((): ContextMenuItem[] => {
     const targetFolder = activeFolder?.id ?? rootPath;
     const items: ContextMenuItem[] = [
       { label: "New File", icon: FilePlus, onAction: () => setCreating({ parentId: targetFolder, type: "file" }) },
@@ -898,9 +910,13 @@ function LocalFolderBrowser({
         onAction: async () => { await paste(targetFolder); reloadFolder(targetFolder); },
       },
     ];
-    const merged = buildPaneMenu(dismiss, items);
-    setCtxMenu({ x: e.clientX, y: e.clientY, items: merged });
+    return buildPaneMenu(dismiss, items);
   }, [activeFolder, rootPath, buildPaneMenu, dismiss, reloadFolder, paste, canPaste, pasteLabel]);
+
+  const handleEmptyContextMenu = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    setCtxMenu({ x: e.clientX, y: e.clientY, items: buildEmptyMenuItems() });
+  }, [buildEmptyMenuItems]);
 
   // Create / rename handlers
   const handleCreate = useCallback(async (name: string, type: "file" | "folder") => {
@@ -943,6 +959,69 @@ function LocalFolderBrowser({
   }, [activeFolder, rootPath, reloadFolder]);
 
 
+  const handleRefreshNav = useCallback(() => {
+    const folderId = activeFolder?.id ?? rootPath;
+    reloadFolder(folderId);
+    // When refreshing root, reset selection so we stay at root
+    if (folderId === rootPath) {
+      setActiveFolder(null);
+      setFolderSelected([]);
+    }
+  }, [activeFolder?.id, rootPath, reloadFolder, setActiveFolder, setFolderSelected]);
+
+  const sidebarModel = useMemo<SidebarModel>(() => buildLocalFolderSidebarModel({
+    sidebarMode,
+    sidebarQuery,
+    search: {
+      results: sidebarSearch.results,
+      loading: sidebarSearch.loading,
+      error: sidebarSearch.error,
+    },
+    rootPath,
+    tree: data,
+    folderSelected,
+    expanded,
+    loadingIds,
+    activeFolderId: activeFolder?.id ?? null,
+    favourites,
+    missingFavouriteIds,
+    favouriteSelection,
+    renamingId,
+  }), [
+    sidebarMode, sidebarQuery, sidebarSearch.results, sidebarSearch.loading, sidebarSearch.error,
+    rootPath, data, folderSelected, expanded, loadingIds, activeFolder?.id,
+    favourites, missingFavouriteIds, favouriteSelection, renamingId,
+  ]);
+
+  const { hostSidebar } = useSidebarHost({
+    ctx,
+    model: sidebarModel,
+    onAction: (action, host) => dispatchLocalFolderSidebarAction(action, {
+      data,
+      searchResults: sidebarSearch.results,
+      favourites,
+      missingFavouriteIds,
+      handlers: {
+        setSidebarMode,
+        setSidebarQuery,
+        handleRefreshNav,
+        setFolderSelected,
+        setActiveFolder,
+        loadChildren,
+        setExpanded,
+        handleSearchResultSelect,
+        setFavouriteSelection,
+        handleNavigateToFavourite,
+        removeFavourites,
+        buildNodeMenuItems,
+        buildEmptyMenuItems,
+        handleRename,
+        setRenamingId,
+      },
+      presentMenu: (token, items) => host.presentMenu(token, items),
+    }),
+  });
+
   // Counts, selection and search state go to the global footer (ctx.sdk.workspaces.setFooter).
   // The table's own footer stays only in grid view, where it carries the thumbnail size slider.
   useEffect(() => {
@@ -972,61 +1051,55 @@ function LocalFolderBrowser({
           <span className="opacity-80">files selected</span>
         </div>
       )}
-      <FileNavigator
-        data={data}
-        foldersOnly
-        selected={folderSelected}
-        headerActions={
-          <button
-            onClick={() => {
-              const folderId = activeFolder?.id ?? rootPath;
-              reloadFolder(folderId);
-              // When refreshing root, reset selection so we stay at root
-              if (folderId === rootPath) {
-                setActiveFolder(null);
-                setFolderSelected([]);
-              }
-            }}
-            className="flex items-center justify-center w-6 h-6 rounded-md opacity-70 hover:opacity-100 hover:bg-foreground/[0.06]"
-            title="Refresh"
-            disabled={loadingIds.has(activeFolder?.id ?? rootPath)}
-          >
-            <RefreshCw size={14} className={loadingIds.has(activeFolder?.id ?? rootPath) ? "animate-spin" : ""} />
-          </button>
-        }
-        onSelect={(ids, node) => {
-          setFolderSelected(ids);
-          setActiveFolder(node);
-          loadChildren(node.id);
-        }}
-        expanded={expanded}
-        onExpand={setExpanded}
-        loadingIds={loadingIds}
-        onContextMenu={buildContextMenu}
-        onEmptyContextMenu={handleEmptyContextMenu}
-        onDrop={handleTreeDrop}
-        dropTargetRef={dropTargetRef}
-        resizable
-        width={navWidth}
-        onResize={setNavWidth}
-        collapsible
-        collapsed={navCollapsed}
-        onCollapsedChange={setNavCollapsed}
-        lockFlyout={!!ctxMenu}
-        fitParent
-        sidebarModes
-        favourites={favourites}
-        onRemoveFavourite={removeFavourite}
-        onRemoveFavourites={removeFavourites}
-        onNavigateToFavourite={handleNavigateToFavourite}
-        onSearch={searchTree}
-        searchRootPath={rootPath}
-        onSearchResultSelect={handleSearchResultSelect}
-        missingFavouriteIds={missingFavouriteIds}
-        renamingId={renamingId}
-        onRename={handleRename}
-        onRenameCancel={() => setRenamingId(null)}
-      />
+      {!hostSidebar && (
+        <FileNavigator
+          data={data}
+          foldersOnly
+          selected={folderSelected}
+          headerActions={
+            <button
+              onClick={handleRefreshNav}
+              className="flex items-center justify-center w-6 h-6 rounded-md opacity-70 hover:opacity-100 hover:bg-foreground/[0.06]"
+              title="Refresh"
+              disabled={loadingIds.has(activeFolder?.id ?? rootPath)}
+            >
+              <RefreshCw size={14} className={loadingIds.has(activeFolder?.id ?? rootPath) ? "animate-spin" : ""} />
+            </button>
+          }
+          onSelect={(ids, node) => {
+            setFolderSelected(ids);
+            setActiveFolder(node);
+            loadChildren(node.id);
+          }}
+          expanded={expanded}
+          onExpand={setExpanded}
+          loadingIds={loadingIds}
+          onContextMenu={handleContextMenu}
+          onEmptyContextMenu={handleEmptyContextMenu}
+          onDrop={handleTreeDrop}
+          dropTargetRef={dropTargetRef}
+          resizable
+          width={navWidth}
+          onResize={setNavWidth}
+          collapsible
+          collapsed={navCollapsed}
+          onCollapsedChange={setNavCollapsed}
+          lockFlyout={!!ctxMenu}
+          fitParent
+          sidebarModes
+          favourites={favourites}
+          onRemoveFavourite={removeFavourite}
+          onRemoveFavourites={removeFavourites}
+          onNavigateToFavourite={handleNavigateToFavourite}
+          onSearch={searchTree}
+          searchRootPath={rootPath}
+          onSearchResultSelect={handleSearchResultSelect}
+          missingFavouriteIds={missingFavouriteIds}
+          renamingId={renamingId}
+          onRename={handleRename}
+          onRenameCancel={() => setRenamingId(null)}
+        />
+      )}
       <FileTable
         node={activeFolder}
         rootData={data}
@@ -1071,7 +1144,7 @@ function LocalFolderBrowser({
         onGridSizeChange={setGridSize}
         resolveFileUrl={resolveFileUrl}
         onDoubleClick={handleDoubleClick}
-        onContextMenu={buildContextMenu}
+        onContextMenu={handleContextMenu}
         onEmptyContextMenu={handleEmptyContextMenu}
         onDragOutStart={handleDragOut}
         onFolderDrop={handleTreeDrop}
