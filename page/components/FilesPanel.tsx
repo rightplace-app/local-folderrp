@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { AppletCtx } from "@rightplace/applet-sdk/v2";
-import { Copy, ExternalLink, FileText, FolderOpen } from "lucide-react";
+import { Copy, ExternalLink, FileCode, FileText, FolderOpen } from "lucide-react";
 import type { SelectedFileInfo } from "../host-stubs/index.js";
 import type { LocalFolderDataSource } from "../adapter/index.js";
 
@@ -70,9 +70,21 @@ export default function FilesPanel({ ctx, adapter }: { ctx: AppletCtx; adapter: 
   const isVideo = false;
   const hasPreview = isImage && previewUrl;
   const parentPath = info.id.substring(0, info.id.lastIndexOf("/"));
+  const isCode = CODE_TEXT_EXTS.has(info.ext);
 
   const handleCopyPath = () => {
     void ctx.sdk.clipboard?.write(info.id);
+  };
+
+  const handleOpenInCodeEditor = () => {
+    const openInEditor = ctx.sdk.workspaces?.openInEditor;
+    if (typeof openInEditor === "function") {
+      openInEditor.call(ctx.sdk.workspaces, { path: info.id, folderPath: info.rootPath ?? parentPath }).catch(() => {
+        ctx.sdk.localFiles?.openPath(info.id).catch(() => {});
+      });
+      return;
+    }
+    ctx.sdk.localFiles?.openPath(info.id).catch(() => {});
   };
 
   return (
@@ -139,6 +151,15 @@ export default function FilesPanel({ ctx, adapter }: { ctx: AppletCtx; adapter: 
 
       {/* Actions */}
       <div className="px-3 py-2 border-t border-border/30 flex flex-col gap-1">
+        {isCode && (
+          <button
+            onClick={handleOpenInCodeEditor}
+            className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-foreground/[0.06] w-full text-left"
+          >
+            <FileCode size={13} className="opacity-70" />
+            Open in Code Editor
+          </button>
+        )}
         <button
           onClick={() => { ctx.sdk.localFiles?.openPath(info.id).catch(() => {}); }}
           className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-foreground/[0.06] w-full text-left"

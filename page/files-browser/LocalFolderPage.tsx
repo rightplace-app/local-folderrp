@@ -320,11 +320,29 @@ function LocalFolderBrowser({
     [ctx],
   );
 
+  // Coding files open in a new Code Editor tool tab, rooted at this folder.
+  const openInCodeEditor = useCallback(
+    (node: FileNode) => {
+      const openInEditor = ctx.sdk.workspaces?.openInEditor;
+      if (typeof openInEditor === "function") {
+        openInEditor.call(ctx.sdk.workspaces, { path: node.id, folderPath: rootPath }).catch((err) => {
+          console.error("[local-folder] Open in Code Editor failed:", err);
+          openInDefaultApp(node);
+        });
+        return;
+      }
+      openInDefaultApp(node);
+    },
+    [ctx, rootPath, openInDefaultApp],
+  );
+
   const handleDoubleClick = useCallback(
     (node: FileNode) => {
-      if (node.type === "file") openInDefaultApp(node);
+      if (node.type !== "file") return;
+      if (isCodeOrTextFile(node.name)) openInCodeEditor(node);
+      else openInDefaultApp(node);
     },
-    [openInDefaultApp],
+    [openInCodeEditor, openInDefaultApp],
   );
 
   // Clear file info on unmount
@@ -787,6 +805,11 @@ function LocalFolderBrowser({
       }
 
       if (node.type === "file") {
+        if (isCodeOrTextFile(node.name)) {
+          fileItems.push(
+            { label: "Open in Code Editor", icon: FileCode, onAction: () => openInCodeEditor(node) },
+          );
+        }
         fileItems.push(
           { label: "Open in Default App", icon: ExternalLink, onAction: () => openInDefaultApp(node) },
           separator,
@@ -888,7 +911,7 @@ function LocalFolderBrowser({
       return buildPaneMenu(dismiss, fileItems);
     },
     [loadChildren, reloadFolder, buildPaneMenu, dismiss, rootPath, tableSelected, data,
-     refreshParent, copy, cut, paste, canPaste, pasteLabel, isFavourite, addFavourites, removeFavourites, confirm, openInDefaultApp, ctx],
+     refreshParent, copy, cut, paste, canPaste, pasteLabel, isFavourite, addFavourites, removeFavourites, confirm, openInCodeEditor, openInDefaultApp, ctx],
   );
 
   const handleContextMenu = useCallback((node: FileNode, e: React.MouseEvent) => {
@@ -1130,6 +1153,7 @@ function LocalFolderBrowser({
                 modifiedAt: node.modifiedAt,
                 ext: extOf(node.name),
                 fileUrl: node.type === "file" && isImageFile(node.name) ? blobUrls[node.id] : undefined,
+                rootPath,
               });
             } else {
               setSelectedFileInfo(null);

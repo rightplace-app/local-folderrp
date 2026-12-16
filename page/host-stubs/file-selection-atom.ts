@@ -13,6 +13,8 @@ export interface SelectedFileInfo {
   modifiedAt?: number;
   ext: string;
   fileUrl?: string;
+  /** Root folder of the Local Folder Resource (the editor's folder root). */
+  rootPath?: string;
 }
 
 export const selectedFileInfoAtom = atom<SelectedFileInfo | null>(null);
