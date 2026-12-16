@@ -55,6 +55,7 @@ import {
 } from "../host-stubs/index.js";
 import type { LocalFolderDataSource } from "../adapter/index.js";
 import type { LocalFolderListingCache } from "../listing-cache.js";
+import { buildCodeAppletTabPath, findCodeEditorTarget } from "./code-editor-target.js";
 import { useFileTableScroll } from "../state/use-file-table-scroll.js";
 import { getDefaultStore } from "jotai";
 import {
@@ -320,20 +321,25 @@ function LocalFolderBrowser({
     [ctx],
   );
 
-  // Coding files open in a new Code Editor tool tab, rooted at this folder.
+  // Coding files open in a new tab of the Code Applet whose folder contains them.
   const openInCodeEditor = useCallback(
-    (node: FileNode) => {
-      const openInEditor = ctx.sdk.workspaces?.openInEditor;
-      if (typeof openInEditor === "function") {
-        openInEditor.call(ctx.sdk.workspaces, { path: node.id, folderPath: rootPath }).catch((err) => {
-          console.error("[local-folder] Open in Code Editor failed:", err);
-          openInDefaultApp(node);
-        });
-        return;
+    async (node: FileNode) => {
+      try {
+        const target = await findCodeEditorTarget(ctx, node.id);
+        if (target && typeof ctx.sdk.workspaces?.openResource === "function") {
+          await ctx.sdk.workspaces.openResource({
+            resourceId: target.resourceId,
+            appletId: "@rightplace/code",
+            tabPath: buildCodeAppletTabPath(target.resourceId, target.relativeFile, crypto.randomUUID()),
+          });
+          return;
+        }
+      } catch (err) {
+        console.error("[local-folder] Open in Code Editor failed:", err);
       }
       openInDefaultApp(node);
     },
-    [ctx, rootPath, openInDefaultApp],
+    [ctx, openInDefaultApp],
   );
 
   const handleDoubleClick = useCallback(
@@ -1153,7 +1159,6 @@ function LocalFolderBrowser({
                 modifiedAt: node.modifiedAt,
                 ext: extOf(node.name),
                 fileUrl: node.type === "file" && isImageFile(node.name) ? blobUrls[node.id] : undefined,
-                rootPath,
               });
             } else {
               setSelectedFileInfo(null);

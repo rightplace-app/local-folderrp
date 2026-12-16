@@ -3,6 +3,7 @@ import type { AppletCtx } from "@rightplace/applet-sdk/v2";
 import { Copy, ExternalLink, FileCode, FileText, FolderOpen } from "lucide-react";
 import type { SelectedFileInfo } from "../host-stubs/index.js";
 import type { LocalFolderDataSource } from "../adapter/index.js";
+import { buildCodeAppletTabPath, findCodeEditorTarget } from "../files-browser/code-editor-target.js";
 
 const IMAGE_EXTS = new Set(["png", "jpg", "jpeg", "gif", "webp", "bmp", "avif", "svg"]);
 const VIDEO_EXTS = new Set(["mp4", "mov", "webm"]);
@@ -76,15 +77,22 @@ export default function FilesPanel({ ctx, adapter }: { ctx: AppletCtx; adapter: 
     void ctx.sdk.clipboard?.write(info.id);
   };
 
-  const handleOpenInCodeEditor = () => {
-    const openInEditor = ctx.sdk.workspaces?.openInEditor;
-    if (typeof openInEditor === "function") {
-      openInEditor.call(ctx.sdk.workspaces, { path: info.id, folderPath: info.rootPath ?? parentPath }).catch(() => {
-        ctx.sdk.localFiles?.openPath(info.id).catch(() => {});
-      });
-      return;
+  const handleOpenInCodeEditor = async () => {
+    const fallback = () => { ctx.sdk.localFiles?.openPath(info.id).catch(() => {}); };
+    try {
+      const target = await findCodeEditorTarget(ctx, info.id);
+      if (target && typeof ctx.sdk.workspaces?.openResource === "function") {
+        await ctx.sdk.workspaces.openResource({
+          resourceId: target.resourceId,
+          appletId: "@rightplace/code",
+          tabPath: buildCodeAppletTabPath(target.resourceId, target.relativeFile, crypto.randomUUID()),
+        });
+        return;
+      }
+    } catch {
+      /* fall back to the default app */
     }
-    ctx.sdk.localFiles?.openPath(info.id).catch(() => {});
+    fallback();
   };
 
   return (
@@ -153,7 +161,7 @@ export default function FilesPanel({ ctx, adapter }: { ctx: AppletCtx; adapter: 
       <div className="px-3 py-2 border-t border-border/30 flex flex-col gap-1">
         {isCode && (
           <button
-            onClick={handleOpenInCodeEditor}
+            onClick={() => { void handleOpenInCodeEditor(); }}
             className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-foreground/[0.06] w-full text-left"
           >
             <FileCode size={13} className="opacity-70" />
