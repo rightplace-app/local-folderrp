@@ -61,7 +61,7 @@ describe("buildLocalFolderSidebarModel", () => {
       loading: ["/root/docs"],
       multiSelect: false,
       draggable: false,
-      flyout: false,
+      flyout: true,
     }]);
     expect(model.editing).toEqual({ blockId: "folders", kind: "rename", id: "/root/docs/sub" });
   });

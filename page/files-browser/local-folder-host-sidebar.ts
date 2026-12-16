@@ -123,7 +123,7 @@ export function buildLocalFolderSidebarModel(input: BuildLocalFolderSidebarModel
       loading: [...input.loadingIds],
       multiSelect: false,
       draggable: false,
-      flyout: false,
+      flyout: true,
     }];
   }
 
