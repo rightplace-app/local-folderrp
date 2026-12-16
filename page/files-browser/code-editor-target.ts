@@ -59,25 +59,17 @@ export async function findCodeEditorTarget(
   filePath: string,
 ): Promise<CodeEditorTarget | null> {
   const resources = ctx.sdk.resources;
-  if (typeof resources?.listByType !== "function" || typeof resources.get !== "function") return null;
-  const summaries = await resources.listByType("code_editor");
-  const candidates: CodeEditorResourceCandidate[] = [];
-  for (const summary of summaries) {
-    try {
-      const full = await resources.get(summary.id) as { configJson?: string; projectId?: string } | null;
-      if (!full) continue;
-      const config = JSON.parse(full.configJson ?? "{}") as { rootPath?: unknown };
-      if (typeof config.rootPath !== "string" || !config.rootPath) continue;
-      candidates.push({
-        id: summary.id,
-        projectId: summary.projectId ?? full.projectId,
-        rootPath: config.rootPath,
-      });
-    } catch {
-      /* skip unreadable resource */
-    }
-  }
-  return pickCodeEditorTarget(filePath, ctx.projectId, candidates);
+  // The host resolves the matching folder without exposing another Resource's
+  // config to this Applet (cross-Resource config reads are refused to pages).
+  const find = resources?.findContainingFile;
+  if (typeof find !== "function") return null;
+  const match = await find.call(resources, {
+    resourceType: "code_editor",
+    path: filePath,
+    ...(ctx.projectId ? { projectId: ctx.projectId } : {}),
+  });
+  if (!match?.resourceId || !isSafeRelative(match.relativePath)) return null;
+  return { resourceId: match.resourceId, relativeFile: match.relativePath };
 }
 
 export function buildCodeAppletTabPath(resourceId: string, relativeFile: string, codeTab: string): string {

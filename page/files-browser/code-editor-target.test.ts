@@ -49,21 +49,32 @@ describe("pickCodeEditorTarget", () => {
 });
 
 describe("findCodeEditorTarget", () => {
-  it("reads code_editor Resource configs through the SDK and builds the new tab path", async () => {
-    const listByType = async (type: string) => {
-      expect(type).toBe("code_editor");
-      return [
-        { id: "r1", name: "App", type, projectId: "p1" },
-        { id: "r2", name: "Broken", type, projectId: "p1" },
-      ];
+  it("asks the host for the containing code_editor Resource and builds the new tab path", async () => {
+    const findContainingFile = async (args: Record<string, unknown>) => {
+      expect(args).toEqual({
+        resourceType: "code_editor",
+        path: "/work/app/src/a b.ts",
+        projectId: "p1",
+      });
+      return { resourceId: "r1", relativePath: "src/a b.ts", projectId: "p1" };
     };
-    const get = async (id: string) => id === "r1"
-      ? { projectId: "p1", configJson: JSON.stringify({ rootPath: "/work/app" }) }
-      : null;
-    const ctx = { projectId: "p1", sdk: { resources: { listByType, get } } };
+    const ctx = { projectId: "p1", sdk: { resources: { findContainingFile } } };
     const target = await findCodeEditorTarget(ctx as never, "/work/app/src/a b.ts");
     expect(target).toEqual({ resourceId: "r1", relativeFile: "src/a b.ts" });
     expect(buildCodeAppletTabPath("r1", "src/a b.ts", "tab-1"))
       .toBe("/tab/resource/r1?codeTab=tab-1&file=src%2Fa%20b.ts");
+  });
+
+  it("returns null when the host has no lookup, no match, or an unsafe relative path", async () => {
+    const base = { projectId: "p1" };
+    expect(await findCodeEditorTarget({ ...base, sdk: { resources: {} } } as never, "/work/a.ts")).toBeNull();
+    expect(await findCodeEditorTarget({
+      ...base,
+      sdk: { resources: { findContainingFile: async () => null } },
+    } as never, "/work/a.ts")).toBeNull();
+    expect(await findCodeEditorTarget({
+      ...base,
+      sdk: { resources: { findContainingFile: async () => ({ resourceId: "r1", relativePath: "../a.ts" }) } },
+    } as never, "/work/a.ts")).toBeNull();
   });
 });
