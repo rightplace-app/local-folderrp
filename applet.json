@@ -751,8 +751,8 @@
   "skills": [
     {
       "id": "browse-local-folder",
-      "title": "Browse a Local Folder",
-      "description": "Walk a folder resource's directory tree and render entry summaries. List entries (recursively or shallow, optionally folders-only) via `@rightplace/local-folder.listEntries`, dim git-ignored items via `@rightplace/local-folder.gitIgnored...",
+      "title": "See what is in a folder",
+      "description": "Lists the files and subfolders of a folder on this computer and shows which ones git ignores. Use for \"what's in this folder\", \"show me the file tree\", \"list only the subfolders\", \"which files are git-ignored\".",
       "path": "skills/browse-local-folder.md",
       "requires": [
         {
@@ -768,8 +768,8 @@
     },
     {
       "id": "copy-paths-to-clipboard",
-      "title": "Copy File Paths to the OS Clipboard",
-      "description": "Copy a list of absolute file paths to the OS clipboard via `@rightplace/local-folder.copyFiles` so the user can paste them into Finder, Explorer, or another app. Read-only as far as the folder resource is concerned — only the system clip...",
+      "title": "Copy files to the clipboard for pasting",
+      "description": "Puts the full paths of chosen files on this computer's clipboard, to paste into Finder or Explorer. Use for \"copy these files so I can paste them\", \"put the file path on my clipboard\", \"I want to paste this into Finder\".",
       "path": "skills/copy-paths-to-clipboard.md",
       "requires": [
         {
@@ -785,8 +785,8 @@
     },
     {
       "id": "inspect-file-metadata",
-      "title": "Inspect File Metadata",
-      "description": "Look up a single entry's metadata — size, modified time, directory flag — via `@rightplace/local-folder.stat`. Used as the cheap precursor to a read or write decision (does the path exist? is it a file or a folder? is it big enough to bo...",
+      "title": "Check a file's size and date",
+      "description": "Tells whether one file or folder on this computer exists, how big it is and when it changed, without opening it. Use for \"how big is this file\", \"when was notes.txt last modified\", \"does config.json exist\".",
       "path": "skills/inspect-file-metadata.md",
       "requires": [
         {
@@ -802,8 +802,8 @@
     },
     {
       "id": "move-rename-and-delete-files",
-      "title": "Move, Rename, Copy, and Delete Files",
-      "description": "Reorganise a folder resource: rename via `@rightplace/local-folder.rename`, copy a batch via `@rightplace/local-folder.copyFiles`, move a batch via `@rightplace/local-folder.moveFiles`, and remove via `@rightplace/local-folder.delete`. R...",
+      "title": "Move, rename, copy or delete files",
+      "description": "Tidies a folder on this computer, after asking before anything is lost. Use for \"rename this file\", \"move these into the archive folder\", \"duplicate the assets\", \"delete that old folder\".",
       "path": "skills/move-rename-and-delete-files.md",
       "requires": [
         {
@@ -831,8 +831,8 @@
     },
     {
       "id": "read-and-write-files",
-      "title": "Read and Write Files in a Local Folder",
-      "description": "Open a file's contents (text via `@rightplace/local-folder.readFile`, binary via `@rightplace/local-folder.readFileBase64`), and write changes back via `@rightplace/local-folder.writeFile` (text) or `@rightplace/local-folder.writeBinary`...",
+      "title": "Open, edit or create files in a folder",
+      "description": "Reads and writes the contents of files on this computer, and makes new empty files or folders. Use for \"show me what's in readme.md\", \"add a line to this text file\", \"create a new folder called drafts\".",
       "path": "skills/read-and-write-files.md",
       "requires": [
         {
