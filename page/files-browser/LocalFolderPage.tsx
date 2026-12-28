@@ -17,6 +17,7 @@ import type { AppletCtx, SidebarModel } from "@rightplace/applet-sdk/v2";
 import { useSidebarHost } from "@rightplace/applet-sdk/v2";
 import { useConfirm, ContextMenu, Button } from "@rightplace/ui";
 import type { ContextMenuState, ContextMenuItem } from "@rightplace/ui";
+import * as fileNavigator from "@rightplace/file-navigator";
 import { useAsyncTree, useAsyncSearch, FileNavigator, findNodeById, FileTable } from "@rightplace/file-navigator";
 import type { FileNode, FileTableViewMode, FileTableFooterInfo, FavouriteItem, AsyncFileSource } from "@rightplace/file-navigator";
 import {
@@ -32,32 +33,22 @@ import {
   trashEntry,
   renameEntry,
   moveFiles,
-  copyFiles,
 } from "./lib/bundle-fs-source.js";
 import {
   selectedFileInfoAtom,
-  navigatorClipboardAtom,
-  dragSourcePaneAtom,
   pathBasename,
   useTabParams,
   usePaneActions,
-  usePaneId,
   useIsTabActive,
   useTabProject,
   useResource,
-  useDropZone,
   useCommonPaneMenu,
   useNavigatorClipboard,
-  copyFilesToClipboard,
-  executeTransfer,
-  type TransferItem,
-  type TransferDescriptor,
 } from "../host-stubs/index.js";
 import type { LocalFolderDataSource } from "../adapter/index.js";
 import type { LocalFolderListingCache } from "../listing-cache.js";
 import { buildCodeAppletTabPath, findCodeEditorTarget } from "./code-editor-target.js";
 import { useFileTableScroll } from "../state/use-file-table-scroll.js";
-import { getDefaultStore } from "jotai";
 import {
   FilePlus, FolderPlus, Pencil, Trash2, Copy, Scissors,
   ClipboardPaste, RefreshCw, FolderOpen, FileCode, ExternalLink,
@@ -98,6 +89,12 @@ function imageMime(name: string) {
 }
 function isPdfFile(name: string) { return PDF_EXTS.has(extOf(name)); }
 
+
+const folderOf = (path: string) => path.replace(/[/\\][^/\\]*$/, "");
+
+// A RightPlace that is older than this Applet has no `useFileExchange`: importing it by name would
+// stop the whole page from loading, so there the files are only shown.
+const useFileExchange = (fileNavigator as Partial<typeof fileNavigator>).useFileExchange;
 
 // ── Component ──
 
@@ -274,7 +271,6 @@ function LocalFolderBrowser({
   const confirm = useConfirm();
   const { copy, cut, paste, canPaste, pasteLabel } = useNavigatorClipboard({ navigatorType: "local" });
   const { openTab } = usePaneActions();
-  const paneId = usePaneId();
   const isTabActive = useIsTabActive();
 
   // A folder can change outside this page (a file added in a subfolder by another program or
@@ -310,8 +306,6 @@ function LocalFolderBrowser({
     };
   }, [hydrated, isTabActive, adapter, rootPath, listingCache]);
   const tabProject = useTabProject();
-  const dropZoneRootRef = useRef<HTMLDivElement>(null);
-  const [dragFileCount, setDragFileCount] = useState(0);
 
   // Files open in the system's default app (ctx.sdk.localFiles).
   const openInDefaultApp = useCallback(
@@ -552,236 +546,37 @@ function LocalFolderBrowser({
     return null;
   }, [adapter, blobUrls, rootPath]);
 
-  // Drop zone for Tauri native drops
-  const dropTargetRef = useRef<string | null>(null);
-  const [dragOverFolderId, setDragOverFolderId] = useState<string | null>(null);
-
-  // ── Custom transfer handler (move for internal, copy for external) ──
-  const customTransfer = useCallback(async (
-    descriptor: TransferDescriptor,
-    destDir: string,
-    nativePaths: string[],
-  ) => {
-    setDragFileCount(0);
-    // Clear folder highlight
-    setDragOverFolderId(null);
-    dropTargetRef.current = null;
-
-    // Detect if this is an internal drag that useDropZone misidentified as a
-    // native Finder drop (CEF delegates HTML5 drags to the OS, so Tauri may
-    // see native paths even for in-app drags).  __rpDragPaths is only set by
-    // FileTable during internal HTML5 drags.
-    const globalDragPaths: string[] | undefined = (window as any).__rpDragPaths;
-    const isInternalDrag = Array.isArray(globalDragPaths) && globalDragPaths.length > 0;
-
-    // Internal move (drag within app — "cut" mode means move)
-    if (descriptor.mode === "cut" && descriptor.sourceType === "local" && nativePaths.length === 0) {
-      // Use the wider of descriptor items vs global drag paths
-      let paths = descriptor.items.map((i: { id: string }) => i.id);
-      if (isInternalDrag && globalDragPaths!.length > paths.length) {
-        paths = globalDragPaths!;
-      }
-      paths = paths.filter((p: string) => p !== destDir);
-      if (paths.length === 0) return;
-      await moveFiles(adapter as unknown as FsAdapter, paths, destDir, rootPath);
-      reloadFolder(destDir);
-      const parentSet = new Set<string>();
-      for (const p of paths) {
-        const parent = p.substring(0, p.lastIndexOf("/"));
-        if (parent) parentSet.add(parent);
-      }
-      for (const parent of parentSet) reloadFolder(parent);
-      return;
-    }
-
-    // If useDropZone fabricated a "copy" descriptor from native paths but
-    // this is actually an internal drag, convert to a move of ALL selected
-    // paths instead of copying just the native subset.
-    if (isInternalDrag && nativePaths.length > 0) {
-      const paths = globalDragPaths!.filter(p => p !== destDir);
-      if (paths.length === 0) return;
-      await moveFiles(adapter as unknown as FsAdapter, paths, destDir, rootPath);
-      reloadFolder(destDir);
-      const parentSet = new Set<string>();
-      for (const p of paths) {
-        const parent = p.substring(0, p.lastIndexOf("/"));
-        if (parent) parentSet.add(parent);
-      }
-      for (const parent of parentSet) reloadFolder(parent);
-      return;
-    }
-
-    // Native Finder drops — copy files directly via the adapter
-    if (nativePaths.length > 0) {
-      await copyFiles(adapter as unknown as FsAdapter, nativePaths, destDir, rootPath);
-      reloadFolder(destDir);
-      return;
-    }
-
-    // Cross-source transfer (e.g. WP → local) — forward to host pipeline
-    await executeTransfer({
-      descriptor,
-      destType: "local",
-      destDir,
-    });
-    reloadFolder(destDir);
-  }, [rootPath, reloadFolder, adapter]);
-
-  // ── Finder drop zone ──
-  const dropDestDir = activeFolder?.id ?? rootPath;
-  useDropZone({
-    destType: "local",
-    destDir: dropDestDir,
-    dropTargetRef,
-    paneId: paneId ?? undefined,
-    dropZoneRef: dropZoneRootRef,
-    enabled: !!rootPath,
-    customTransfer,
-  });
-
-  // ── Pane-aware external drag overlay ──
-  // Uses HTML5 dragenter/dragleave on the root element for per-pane
-  // overlay — no coordinate math.  Only shows for external drags
-  // (Finder/browser), not internal cross-pane drags.
-  const [isExternalDragOver, setIsExternalDragOver] = useState(false);
-  const overlayEnterCountRef = useRef(0);
-  const overlayHtml5ActiveRef = useRef(false);
-  const overlayIsOverRef = useRef(false);
-
-  useEffect(() => {
-    const base = dropZoneRootRef.current;
-    if (!rootPath || !base) return;
-    // Walk up to [data-pane-id] ancestor for full-pane detection
-    const el = base.closest<HTMLElement>("[data-pane-id]") ?? base;
-
-    const onEnter = () => {
-      overlayEnterCountRef.current++;
-      overlayIsOverRef.current = true;
-      overlayHtml5ActiveRef.current = true;
-    };
-    const onLeave = () => {
-      overlayEnterCountRef.current--;
-      if (overlayEnterCountRef.current <= 0) {
-        overlayEnterCountRef.current = 0;
-        overlayIsOverRef.current = false;
-      }
-    };
-    const onDragOver = (e: DragEvent) => { e.preventDefault(); };
-
-    el.addEventListener("dragenter", onEnter);
-    el.addEventListener("dragleave", onLeave);
-    el.addEventListener("dragover", onDragOver);
-
-    return () => {
-      el.removeEventListener("dragenter", onEnter);
-      el.removeEventListener("dragleave", onLeave);
-      el.removeEventListener("dragover", onDragOver);
-      overlayEnterCountRef.current = 0;
-      overlayIsOverRef.current = false;
-      overlayHtml5ActiveRef.current = false;
-    };
-  }, [rootPath]);
-
-  // External drops (Finder / Explorer) land on this frame through ctx.sdk.drops: the
-  // overlay follows the HTML5 drag events above; the dropped files are copied into the
-  // folder under the pointer, or the open folder.
-  useEffect(() => {
-    if (!rootPath) return;
-    const el = dropZoneRootRef.current;
-    const show = () => setIsExternalDragOver(overlayIsOverRef.current);
-    el?.addEventListener("dragenter", show);
-    el?.addEventListener("dragleave", show);
-    const off = ctx.sdk.drops?.on(async (drop) => {
-      setIsExternalDragOver(false);
-      overlayEnterCountRef.current = 0;
-      overlayIsOverRef.current = false;
-      const destDir = dropTargetRef.current ?? dropDestDir ?? rootPath;
+  // ── Files dragged in, out and around ──
+  // The view's own drag moves; a drop from the desktop copies; out of the window the system takes
+  // the files. The file view does the dragging, this page only moves and copies.
+  const [exchangeError, setExchangeError] = useState<string | null>(null);
+  const exchange = useFileExchange?.(ctx.sdk, {
+    folder: activeFolder?.id ?? rootPath,
+    paths: (ids) => ids,
+    upload: async (drop, folder) => {
+      setExchangeError(null);
       try {
         const dropped = await ctx.sdk.localFiles?.claimDrop(drop.receiptId);
         const sources = [...(dropped?.files ?? []), ...(dropped?.directories ?? [])];
-        if (sources.length > 0) await ctx.sdk.localFiles?.copyInto(sources, destDir);
-      } catch (err) {
-        console.error("Drop failed:", err);
+        if (sources.length > 0) await ctx.sdk.localFiles?.copyInto(sources, folder);
+      } finally {
+        reloadFolder(folder);
       }
-      reloadFolder(destDir);
-    });
-    return () => {
-      el?.removeEventListener("dragenter", show);
-      el?.removeEventListener("dragleave", show);
-      off?.();
-    };
-  }, [ctx, rootPath, dropDestDir, reloadFolder]);
-
-  // ── Drag out ──
-  const handleDragOut = useCallback((paths: string[]) => {
-    const store = getDefaultStore();
-    const items: TransferItem[] = paths.map((p) => ({
-      id: p,
-      name: pathBasename(p, p),
-      type: "file" as const,
-    }));
-    const desc: TransferDescriptor = {
-      sourceType: "local",
-      mode: "cut",
-      items,
-      timestamp: Date.now(),
-    };
-    store.set(navigatorClipboardAtom, desc);
-    // Cross-bundle transport: bundles have separate jotai stores, so atom
-    // writes aren't visible across bundles. A window global bridges the gap.
-    (window as any).__rpTransferDescriptor = desc;
-    // Mark as internal drag so useDropZone skips the full-page overlay
-    store.set(dragSourcePaneAtom, paneId ?? "internal");
-
-    // Show drag count badge for multi-file drags
-    if (paths.length > 1) setDragFileCount(paths.length);
-
-    // Clear on drag end
-    document.addEventListener("dragend", () => {
-      store.set(dragSourcePaneAtom, null);
-      setDragFileCount(0);
-    }, { once: true });
-    copyFilesToClipboard(ctx, paths).catch(() => {});
-  }, [paneId]);
-
-  // ── Internal drag-drop (move within same resource) ──
-  const handleTreeDrop = useCallback(async (targetFolderId: string, droppedPaths: string[]) => {
-    setDragFileCount(0);
-    // Clear the transfer descriptor immediately so useDropZone's Tauri native
-    // event listener doesn't double-process the same drop.
-    const store = getDefaultStore();
-    store.set(navigatorClipboardAtom, null);
-    (window as any).__rpTransferDescriptor = null;
-
-    // Fallback: CEF may drop custom MIME types from dataTransfer, causing the
-    // caller (TreeNode/FileNavigator) to pass fewer paths than were dragged.
-    // FileTable sets window.__rpDragPaths with all dragged paths as a backup.
-    let resolvedPaths = droppedPaths;
-    const globalPaths: string[] | undefined = (window as any).__rpDragPaths;
-    if (Array.isArray(globalPaths) && globalPaths.length > resolvedPaths.length) {
-      resolvedPaths = globalPaths;
-    }
-
-    try {
-      const dest = targetFolderId || rootPath;
-      // Filter out the target folder itself to prevent moving a folder into itself
-      const paths = resolvedPaths.filter(p => p !== dest);
-      if (paths.length === 0) return;
-      await moveFiles(adapter as unknown as FsAdapter, paths, dest, rootPath);
-      reloadFolder(dest);
-      // Reload source folders so moved items disappear
-      const parentSet = new Set<string>();
-      for (const p of paths) {
-        const parent = p.substring(0, p.lastIndexOf("/"));
-        if (parent) parentSet.add(parent);
+    },
+    move: async (ids, folder) => {
+      setExchangeError(null);
+      try {
+        await moveFiles(adapter as unknown as FsAdapter, ids, folder, rootPath);
+      } finally {
+        // The folders the items left, too.
+        for (const path of new Set([folder, ...ids.map(folderOf)])) if (path) reloadFolder(path);
       }
-      for (const parent of parentSet) {
-        reloadFolder(parent);
-      }
-    } catch (e) {
-      console.error("Drop move failed:", e);
-    }
-  }, [rootPath, reloadFolder, adapter]);
+    },
+    onError: (error) => {
+      console.error("File drag failed:", error);
+      setExchangeError(error instanceof Error ? error.message : String(error));
+    },
+  });
 
   // Context menu
   const separator: ContextMenuItem = { label: "", separator: true, onAction: () => {} };
@@ -1068,16 +863,11 @@ function LocalFolderBrowser({
   useEffect(() => () => { ctx.sdk.workspaces?.setFooter?.(null)?.catch(() => {}); }, [ctx]);
 
   return (
-    <div ref={dropZoneRootRef} className="comp-local-folder-page flex h-full w-full min-h-0 relative">
-      {isExternalDragOver && (
-        <div className="absolute inset-0 z-50 pointer-events-none border-2 border-dashed border-primary bg-primary/10 rounded-lg flex items-center justify-center">
-          <span className="px-4 py-2 rounded-md bg-background/90 shadow-sm">Drop files here</span>
-        </div>
-      )}
-      {dragFileCount > 1 && (
-        <div className="comp-local-folder-page__drag-badge absolute bottom-2 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary text-primary-foreground shadow-lg">
-          <span className="font-semibold">{dragFileCount}</span>
-          <span className="opacity-80">files selected</span>
+    <div className="comp-local-folder-page flex h-full w-full min-h-0 relative">
+      {exchangeError && (
+        <div role="alert" className="comp-local-folder-page__exchange-error absolute inset-x-0 bottom-0 z-50 flex items-center gap-2 border-t border-header-border bg-background px-3 py-1.5 text-destructive">
+          <span className="min-w-0 flex-1 break-words">{exchangeError}</span>
+          <Button size="sm" variant="ghost" onClick={() => setExchangeError(null)}>Dismiss</Button>
         </div>
       )}
       {!hostSidebar && (
@@ -1105,8 +895,7 @@ function LocalFolderBrowser({
           loadingIds={loadingIds}
           onContextMenu={handleContextMenu}
           onEmptyContextMenu={handleEmptyContextMenu}
-          onDrop={handleTreeDrop}
-          dropTargetRef={dropTargetRef}
+          exchange={exchange}
           resizable
           width={navWidth}
           onResize={setNavWidth}
@@ -1175,9 +964,7 @@ function LocalFolderBrowser({
         onDoubleClick={handleDoubleClick}
         onContextMenu={handleContextMenu}
         onEmptyContextMenu={handleEmptyContextMenu}
-        onDragOutStart={handleDragOut}
-        onFolderDrop={handleTreeDrop}
-        externalDragOverFolderId={dragOverFolderId}
+        exchange={exchange}
         headerActions={
           <div className="flex items-center gap-0.5 shrink-0">
             <button
@@ -1203,7 +990,6 @@ function LocalFolderBrowser({
             </button>
           </div>
         }
-        preventDefaultDrag={false}
         multiSelect
         onFooterInfo={setFooterInfo}
         hideFooter={viewMode !== "grid"}
