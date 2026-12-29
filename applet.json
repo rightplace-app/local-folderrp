@@ -750,6 +750,12 @@
   ],
   "skills": [
     {
+      "id": "handed-context",
+      "title": "What you can do with a handed item",
+      "description": "The short text an agent gets together with an rpid of this Applet. Read a fuller skill before acting.",
+      "path": "skills/handed-context.md"
+    },
+    {
       "id": "browse-local-folder",
       "title": "See what is in a folder",
       "description": "Lists the files and subfolders of a folder on this computer and shows which ones git ignores. Use for \"what's in this folder\", \"show me the file tree\", \"list only the subfolders\", \"which files are git-ignored\".",
