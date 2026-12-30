@@ -5,13 +5,13 @@ export type FileKind = "markdown" | "web" | "code" | "picture" | "pdf" | "other"
 
 export const FILE_KINDS: ReadonlyArray<{ kind: FileKind; label: string; extensions: readonly string[] }> = [
   { kind: "markdown", label: "Markdown", extensions: ["md", "markdown"] },
-  { kind: "web", label: "Web pages and tables", extensions: ["html", "htm", "csv"] },
+  { kind: "web", label: "Web pages", extensions: ["html", "htm"] },
   {
     kind: "code",
     label: "Code and text",
     extensions: [
       "txt", "ts", "tsx", "js", "jsx", "json", "css", "scss", "py", "rs", "go", "php", "rb", "java", "c", "cpp", "h", "hpp",
-      "swift", "kt", "lua", "r", "sql", "sh", "bash", "yaml", "yml", "xml", "toml", "ini", "cfg", "conf", "tsv", "log", "env",
+      "swift", "kt", "lua", "r", "sql", "sh", "bash", "yaml", "yml", "xml", "toml", "ini", "cfg", "conf", "csv", "tsv", "log", "env",
       "gitignore", "dockerignore", "makefile", "cmake", "gradle",
     ],
   },
