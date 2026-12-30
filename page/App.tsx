@@ -1,10 +1,11 @@
 import { useMemo } from "react";
-import type { AppletCtx } from "@rightplace/applet-sdk/v2";
+import { appletOpenedAs, type AppletCtx } from "@rightplace/applet-sdk/v2";
 
 import LocalFolderPage from "./files-browser/LocalFolderPage.js";
 import { createLocalFolderDataSource } from "./adapter/index.js";
 import { useLocalFolderAppletState } from "./state/use-local-folder-applet-state.js";
 import { LocalFolderListingCache } from "./listing-cache.js";
+import ProjectFolderTool from "./tool/ProjectFolderTool.js";
 
 interface Props {
   ctx: AppletCtx;
@@ -27,7 +28,13 @@ interface Props {
 // etc) lives in `state/atoms.ts` and is mounted here as a per-resource
 // `defineAppletState` slot. The page consumes atoms via plain jotai
 // hooks (resolves to the scoped store via the wrapping Provider).
-export default function App({ ctx, listingCache }: Props) {
+export default function App(props: Props) {
+  // As a project tool there is no Resource: the tool opens the project folder's.
+  if ((props.ctx.openedAs ?? appletOpenedAs(props.ctx.resourceId)) === "tool") return <ProjectFolderTool ctx={props.ctx} />;
+  return <ResourceFolder {...props} />;
+}
+
+function ResourceFolder({ ctx, listingCache }: Props) {
   const adapter = useMemo(() => createLocalFolderDataSource(ctx), [ctx]);
   const cache = useMemo(() => listingCache ?? new LocalFolderListingCache(), [listingCache]);
   const sessionId = ctx.resourceId ?? "local-folder";

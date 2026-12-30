@@ -34,6 +34,7 @@ import {
   renameEntry,
   moveFiles,
 } from "./lib/bundle-fs-source.js";
+import PdfViewer from "./PdfViewer.js";
 import {
   selectedFileInfoAtom,
   pathBasename,
@@ -52,7 +53,7 @@ import { useFileTableScroll } from "../state/use-file-table-scroll.js";
 import {
   FilePlus, FolderPlus, Pencil, Trash2, Copy, Scissors,
   ClipboardPaste, RefreshCw, FolderOpen, FileCode, ExternalLink,
-  Star, StarOff, ImageIcon, Upload, FileText, ArrowLeft,
+  Star, StarOff, ImageIcon, Upload, FileText, ArrowLeft, Paintbrush,
 } from "lucide-react";
 
 // ── Helpers ──
@@ -336,13 +337,35 @@ function LocalFolderBrowser({
     [ctx, openInDefaultApp],
   );
 
+  // Pictures open in the Image Editor tool; where there is none, in the default app.
+  const openInImageEditor = useCallback(
+    async (node: FileNode) => {
+      try {
+        if (typeof ctx.sdk.workspaces?.openAppletTool !== "function") throw new Error("no Applet tools here");
+        await ctx.sdk.workspaces.openAppletTool({
+          appletId: "@rightplace/image-editor",
+          ...(ctx.projectId ? { projectId: ctx.projectId } : {}),
+          seed: { filePath: node.id },
+        });
+      } catch (err) {
+        console.warn("[local-folder] the Image Editor could not be opened:", err);
+        openInDefaultApp(node);
+      }
+    },
+    [ctx, openInDefaultApp],
+  );
+  const [pdf, setPdf] = useState<{ path: string; name: string } | null>(null);
+  const showPdf = useCallback((node: FileNode) => setPdf({ path: node.id, name: node.name }), []);
+
   const handleDoubleClick = useCallback(
     (node: FileNode) => {
       if (node.type !== "file") return;
-      if (isCodeOrTextFile(node.name)) openInCodeEditor(node);
+      if (isPdfFile(node.name)) showPdf(node);
+      else if (isImageFile(node.name)) void openInImageEditor(node);
+      else if (isCodeOrTextFile(node.name)) openInCodeEditor(node);
       else openInDefaultApp(node);
     },
-    [openInCodeEditor, openInDefaultApp],
+    [showPdf, openInImageEditor, openInCodeEditor, openInDefaultApp],
   );
 
   // Clear file info on unmount
@@ -611,6 +634,16 @@ function LocalFolderBrowser({
             { label: "Open in Code Editor", icon: FileCode, onAction: () => openInCodeEditor(node) },
           );
         }
+        if (isImageFile(node.name)) {
+          fileItems.push(
+            { label: "Edit in Image Editor", icon: Paintbrush, onAction: () => void openInImageEditor(node) },
+          );
+        }
+        if (isPdfFile(node.name)) {
+          fileItems.push(
+            { label: "View PDF", icon: FileText, onAction: () => showPdf(node) },
+          );
+        }
         fileItems.push(
           { label: "Open in Default App", icon: ExternalLink, onAction: () => openInDefaultApp(node) },
           separator,
@@ -712,7 +745,7 @@ function LocalFolderBrowser({
       return buildPaneMenu(dismiss, fileItems);
     },
     [loadChildren, reloadFolder, buildPaneMenu, dismiss, rootPath, tableSelected, data,
-     refreshParent, copy, cut, paste, canPaste, pasteLabel, isFavourite, addFavourites, removeFavourites, confirm, openInCodeEditor, openInDefaultApp, ctx],
+     refreshParent, copy, cut, paste, canPaste, pasteLabel, isFavourite, addFavourites, removeFavourites, confirm, openInCodeEditor, openInDefaultApp, openInImageEditor, showPdf, ctx],
   );
 
   const handleContextMenu = useCallback((node: FileNode, e: React.MouseEvent) => {
@@ -869,6 +902,16 @@ function LocalFolderBrowser({
           <span className="min-w-0 flex-1 break-words">{exchangeError}</span>
           <Button size="sm" variant="ghost" onClick={() => setExchangeError(null)}>Dismiss</Button>
         </div>
+      )}
+      {pdf && (
+        <PdfViewer
+          ctx={ctx}
+          folder={rootPath}
+          path={pdf.path}
+          name={pdf.name}
+          onOpenExternal={() => { ctx.sdk.localFiles?.openPath(pdf.path).catch(() => {}); }}
+          onClose={() => setPdf(null)}
+        />
       )}
       {!hostSidebar && (
         <FileNavigator

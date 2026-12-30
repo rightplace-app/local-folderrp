@@ -6,7 +6,7 @@
     "methodsEntry": "dist/methods.wasm"
   },
   "id": "@rightplace/local-folder",
-  "version": "0.6.2",
+  "version": "0.7.0",
   "package": {
     "sdkVersion": "^0.1.0",
     "minHostVersion": "1.0.0-rc.20",
@@ -30,6 +30,10 @@
   "resourceTypes": [
     "folder"
   ],
+  "availableAsUtil": {
+    "pathSegment": "files",
+    "label": "File & Media Explorer"
+  },
   "scopes": [
     "local_folder:read",
     "local_folder:write",
@@ -46,7 +50,8 @@
     "native:capabilities",
     "fs:local:read",
     "fs:local:write",
-    "places:write"
+    "places:write",
+    "projects:read"
   ],
   "categories": [
     {
