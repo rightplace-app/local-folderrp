@@ -20,6 +20,25 @@ const LANGUAGES: Record<string, string> = {
   txt: "plaintext", log: "plaintext", csv: "plaintext", tsv: "plaintext", gitignore: "plaintext", dockerignore: "plaintext",
 };
 
+// Closing the code view ends work the editor still had running; it reports that as a rejection named
+// "Canceled". It is no error, and the page's error line must not show it (capture: before the others hear it).
+if (typeof window !== "undefined") {
+  window.addEventListener("unhandledrejection", (event) => {
+    const reason = event.reason as { name?: unknown; message?: unknown } | null | undefined;
+    if (reason?.name !== "Canceled" && reason?.message !== "Canceled") return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+}
+
+/** A note's leading `---` block of properties is not part of the document it shows. */
+export function withoutFrontmatter(markdown: string): string {
+  const block = /^\uFEFF?---[ \t]*\r?\n((?:[^\n]*\n)*?)(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/.exec(markdown);
+  // Two rules around a paragraph are not properties: each of those lines is `key: value`, a list item, a comment or blank.
+  if (!block || !block[1].split(/\r?\n/).every((line) => /^(?:\s*|\s*#.*|[^\s:#-][^:]*:.*|\s*-(?:\s.*)?|\s+.*)$/.test(line))) return markdown;
+  return markdown.slice(block[0].length).replace(/^(?:[ \t]*\r?\n)+/, "");
+}
+
 interface Views {
   CodeEditor?: ComponentType<CodeEditorProps>;
   Markdown?: ComponentType<LiveMarkdownEditorProps>;
@@ -148,7 +167,9 @@ export default function TextViewer({ ctx, adapter, folder, path, name, onOpenExt
 
 function MarkdownText({ View, text, ...props }: { View: ComponentType<LiveMarkdownEditorProps> } & { text: string } & Pick<LiveMarkdownEditorProps, "resolveImageSrc" | "onOpenLink">) {
   const [editor, setEditor] = useState<{ setContent(markdown: string): void } | null>(null);
-  useEffect(() => { editor?.setContent(text); }, [editor, text]);
+  useEffect(() => { editor?.setContent(withoutFrontmatter(text)); }, [editor, text]);
+  // For reading there is no toolbar: the editor draws it where nobody sees it.
+  const [toolbar] = useState(() => document.createElement("div"));
   const Live = View as ComponentType<LiveMarkdownEditorProps & { ref?: (value: { setContent(markdown: string): void } | null) => void }>;
-  return <Live ref={setEditor} className="absolute inset-0 overflow-auto" readOnly {...props} />;
+  return <Live ref={setEditor} className="absolute inset-0" toolbarContainer={toolbar} readOnly {...props} />;
 }
