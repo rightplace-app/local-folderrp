@@ -54,6 +54,6 @@ Open a file's contents (text via `@rightplace/local-folder.readFile`, binary via
 - Every path stays within `basePath`. Path traversal (`../`) outside the folder resource is rejected by the host.
 - `@rightplace/local-folder.writeFile` does NOT take an `append` flag. To append, read → concat → write. Race-condition window — don't run concurrent appenders on the same file.
 - `@rightplace/local-folder.readFile` decodes as UTF-8. Files with mixed encodings come back as `isText:false` + the raw bytes; do NOT trust `content` in that case.
-- Binary writes via `@rightplace/local-folder.writeBinary` need a real `Uint8Array`, not a base64 string. If you have base64 from `@rightplace/local-folder.readFileBase64`, decode it before writing.
+- Binary writes via `@rightplace/local-folder.writeBinary` need a real `Uint8Array`, not a base64 string. If you have base64, write it with `@rightplace/local-folder.writeFileBase64` and `{ path, basePath, dataBase64 }` (files up to 8 MB).
 - Always emit `@rightplace/local-folder.resourceContentChanged` after writes that other applets care about (image edits, doc edits) — silent writes leave stale views in other tabs.
 - Don't write large files (> 50 MB) in a single call; the sidecar marshalling cost adds up. Stream via repeated chunks if you genuinely need huge writes.

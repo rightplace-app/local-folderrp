@@ -32,6 +32,7 @@ fn missing_or_mistyped_params_are_invalid() {
         read_file(&ctx(), json!({ "path": "a" })),
         list_entries(&ctx(), json!({ "path": "a", "basePath": "b", "depth": "1" })),
         write_binary(&ctx(), json!({ "path": "a", "basePath": "b", "data": ["x"] })),
+        write_file_base64(&ctx(), json!({ "path": "a", "basePath": "b", "dataBase64": 1 })),
     ] {
         assert_eq!(result.unwrap_err().code.as_deref(), Some("invalid_params"));
     }

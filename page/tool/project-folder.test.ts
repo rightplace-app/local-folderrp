@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findProjectFolder, isProjectFolder } from "./project-folder.js";
-import { urlPathBelow } from "../files-browser/PdfViewer.js";
+import { urlPathBelow } from "../files-browser/file-address.js";
 
 describe("the project's own folder", () => {
   it("is the folder itself, absolute or as a relative root, never one inside it", () => {

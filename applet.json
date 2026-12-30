@@ -293,7 +293,8 @@
       "tags": [
         "kind:getter",
         "safety:read-only"
-      ]
+      ],
+      "maxResultBytes": 16777216
     },
     {
       "name": "@rightplace/local-folder.stat",
@@ -392,6 +393,40 @@
         "kind:setter",
         "safety:write"
       ]
+    },
+    {
+      "name": "@rightplace/local-folder.writeFileBase64",
+      "category": "files",
+      "permission": "local_folder:write",
+      "defaultEnabled": true,
+      "description": "Replace a file under the local-folder resource basePath with the bytes of a base64 text (the counterpart of readFileBase64).",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "basePath": {
+            "type": "string"
+          },
+          "dataBase64": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "basePath",
+          "dataBase64"
+        ],
+        "additionalProperties": false
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:setter",
+        "safety:write"
+      ],
+      "maxParamsBytes": 16777216
     },
     {
       "name": "@rightplace/local-folder.createFile",
@@ -882,6 +917,7 @@
       "@rightplace/local-folder.stat",
       "@rightplace/local-folder.writeFile",
       "@rightplace/local-folder.writeBinary",
+      "@rightplace/local-folder.writeFileBase64",
       "@rightplace/local-folder.createFile",
       "@rightplace/local-folder.createFolder",
       "@rightplace/local-folder.delete",
@@ -900,6 +936,7 @@
       "@rightplace/local-folder.stat",
       "@rightplace/local-folder.writeFile",
       "@rightplace/local-folder.writeBinary",
+      "@rightplace/local-folder.writeFileBase64",
       "@rightplace/local-folder.createFile",
       "@rightplace/local-folder.createFolder",
       "@rightplace/local-folder.delete",

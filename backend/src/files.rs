@@ -111,7 +111,10 @@ impl Folder<'_> {
     }
     pub fn write_binary(&self, path: &str, data: &[Value], overwrite: bool) -> Result<(), MethodError> {
         let bytes: Vec<u8> = data.iter().map(|n| to_uint8(n.as_f64().unwrap_or(0.0))).collect();
-        self.call("writeBinary", json!({ "path": path, "dataBase64": base64(&bytes), "overwrite": overwrite }))?;
+        self.write_base64(path, &base64(&bytes), overwrite)
+    }
+    pub fn write_base64(&self, path: &str, data: &str, overwrite: bool) -> Result<(), MethodError> {
+        self.call("writeBinary", json!({ "path": path, "dataBase64": data, "overwrite": overwrite }))?;
         Ok(())
     }
     pub fn mkdir(&self, path: &str) -> Result<(), MethodError> {

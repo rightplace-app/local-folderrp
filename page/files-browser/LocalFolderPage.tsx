@@ -345,7 +345,7 @@ function LocalFolderBrowser({
         await ctx.sdk.workspaces.openAppletTool({
           appletId: "@rightplace/image-editor",
           ...(ctx.projectId ? { projectId: ctx.projectId } : {}),
-          seed: { filePath: node.id },
+          seed: { folderImage: { resourceId, folder: rootPath, path: node.id, name: node.name } },
         });
       } catch (err) {
         console.warn("[local-folder] the Image Editor could not be opened:", err);

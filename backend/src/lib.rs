@@ -41,6 +41,7 @@ rp_applet_guest::methods! {
     gitIgnoredPaths => git_ignored_paths,
     writeFile => write_file,
     writeBinary => write_binary,
+    writeFileBase64 => write_file_base64,
     createFile => create_file,
     createFolder => create_folder,
     rename => rename,
@@ -250,6 +251,14 @@ fn write_binary(ctx: &Ctx, params: Value) -> R {
     let folder = files::open(ctx, PROFILE, PREFIX)?;
     let data = args["data"].as_array().cloned().unwrap_or_default();
     folder.write_binary(&folder.relative_to(&base, &path)?, &data, true)?;
+    Ok(Value::Null)
+}
+/// The counterpart of `readFileBase64`: replaces a file with the bytes of a base64 text.
+fn write_file_base64(ctx: &Ctx, params: Value) -> R {
+    let args = pick(&params, &[("path", Kind::Str), ("basePath", Kind::Str), ("dataBase64", Kind::Str)], &[])?;
+    let (path, base) = path_base(&args);
+    let folder = files::open(ctx, PROFILE, PREFIX)?;
+    folder.write_base64(&folder.relative_to(&base, &path)?, args["dataBase64"].as_str().unwrap_or_default(), true)?;
     Ok(Value::Null)
 }
 fn create_file(ctx: &Ctx, params: Value) -> R {
