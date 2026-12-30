@@ -15,6 +15,7 @@
     "@rightplace/applet-sdk": "link:../../rightplace-project/apps/rightplace-applet-sdk",
     "@rightplace/code-editor": "link:../../rightplace-project/packages/code-editor",
     "@rightplace/file-navigator": "link:../../rightplace-project/packages/file-navigator",
+    "@rightplace/markdown-editor": "link:../../rightplace-project/packages/markdown-editor",
     "@rightplace/ui": "link:../../rightplace-project/packages/ui",
     "@robinpath/core": "link:../../robinpath-project/apps/robinpath",
     "@robinpath/core-react": "link:../../robinpath-project/apps/robinpath-react",

@@ -105,6 +105,9 @@ importers:
       '@rightplace/file-navigator':
         specifier: link:../../rightplace-project/packages/file-navigator
         version: link:../../rightplace-project/packages/file-navigator
+      '@rightplace/markdown-editor':
+        specifier: link:../../rightplace-project/packages/markdown-editor
+        version: link:../../rightplace-project/packages/markdown-editor
       '@rightplace/ui':
         specifier: link:../../rightplace-project/packages/ui
         version: link:../../rightplace-project/packages/ui

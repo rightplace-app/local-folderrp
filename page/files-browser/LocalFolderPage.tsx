@@ -35,6 +35,10 @@ import {
   moveFiles,
 } from "./lib/bundle-fs-source.js";
 import PdfViewer from "./PdfViewer.js";
+import TextViewer from "./TextViewer.js";
+import OpeningFiles from "./OpeningFiles.js";
+import { FILE_KINDS, kindOf, usualOpener } from "./open-with.js";
+import { useOpenWith } from "./hooks/useOpenWith.js";
 import {
   selectedFileInfoAtom,
   pathBasename,
@@ -48,12 +52,9 @@ import {
 } from "../host-stubs/index.js";
 import type { LocalFolderDataSource } from "../adapter/index.js";
 import type { LocalFolderListingCache } from "../listing-cache.js";
-import { buildCodeAppletTabPath, findCodeEditorTarget } from "./code-editor-target.js";
 import { useFileTableScroll } from "../state/use-file-table-scroll.js";
 import {
-  FilePlus, FolderPlus, Pencil, Trash2, Copy, Scissors,
-  ClipboardPaste, RefreshCw, FolderOpen, FileCode, ExternalLink,
-  Star, StarOff, ImageIcon, Upload, FileText, ArrowLeft, Paintbrush,
+  FilePlus, FolderPlus, Pencil, Trash2, Copy, Scissors, ClipboardPaste, RefreshCw, FolderOpen, ExternalLink, Star, StarOff, Upload,
 } from "lucide-react";
 
 // ── Helpers ──
@@ -72,23 +73,13 @@ function getAncestorPath(nodes: FileNode[], targetId: string): string[] {
   return walk(nodes, []) ?? [];
 }
 
-const CODE_TEXT_EXTS = new Set([
-  "js", "jsx", "ts", "tsx", "json", "html", "css", "scss", "md",
-  "yaml", "yml", "xml", "sql", "py", "rs", "go", "toml", "sh", "bash",
-  "php", "rb", "java", "c", "cpp", "h", "hpp", "swift", "kt", "lua",
-  "r", "svg", "txt", "log", "env", "gitignore", "dockerignore",
-  "makefile", "cmake", "gradle", "ini", "cfg", "conf", "csv", "tsv",
-]);
 const IMAGE_EXTS = new Set(["png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "svg", "avif"]);
 function extOf(name: string) { return name.split(".").pop()?.toLowerCase() ?? ""; }
-function isCodeOrTextFile(name: string) { return CODE_TEXT_EXTS.has(extOf(name)); }
 function isImageFile(name: string) { return IMAGE_EXTS.has(extOf(name)); }
-const PDF_EXTS = new Set(["pdf"]);
 function imageMime(name: string) {
   const ext = extOf(name);
   return ext === "svg" ? "image/svg+xml" : ext === "jpg" ? "image/jpeg" : `image/${ext}`;
 }
-function isPdfFile(name: string) { return PDF_EXTS.has(extOf(name)); }
 
 
 const folderOf = (path: string) => path.replace(/[/\\][^/\\]*$/, "");
@@ -308,64 +299,23 @@ function LocalFolderBrowser({
   }, [hydrated, isTabActive, adapter, rootPath, listingCache]);
   const tabProject = useTabProject();
 
-  // Files open in the system's default app (ctx.sdk.localFiles).
-  const openInDefaultApp = useCallback(
-    (node: FileNode) => {
-      ctx.sdk.localFiles?.openPath(node.id).catch(() => {});
-    },
-    [ctx],
-  );
-
-  // Coding files open in a new tab of the Code Applet whose folder contains them.
-  const openInCodeEditor = useCallback(
-    async (node: FileNode) => {
-      try {
-        const target = await findCodeEditorTarget(ctx, node.id);
-        if (target && typeof ctx.sdk.workspaces?.openResource === "function") {
-          await ctx.sdk.workspaces.openResource({
-            resourceId: target.resourceId,
-            appletId: "@rightplace/code",
-            tabPath: buildCodeAppletTabPath(target.resourceId, target.relativeFile, crypto.randomUUID()),
-          });
-          return;
-        }
-      } catch (err) {
-        console.error("[local-folder] Open in Code Editor failed:", err);
-      }
-      openInDefaultApp(node);
-    },
-    [ctx, openInDefaultApp],
-  );
-
-  // Pictures open in the Image Editor tool; where there is none, in the default app.
-  const openInImageEditor = useCallback(
-    async (node: FileNode) => {
-      try {
-        if (typeof ctx.sdk.workspaces?.openAppletTool !== "function") throw new Error("no Applet tools here");
-        await ctx.sdk.workspaces.openAppletTool({
-          appletId: "@rightplace/image-editor",
-          ...(ctx.projectId ? { projectId: ctx.projectId } : {}),
-          seed: { folderImage: { resourceId, folder: rootPath, path: node.id, name: node.name } },
-        });
-      } catch (err) {
-        console.warn("[local-folder] the Image Editor could not be opened:", err);
-        openInDefaultApp(node);
-      }
-    },
-    [ctx, openInDefaultApp],
-  );
-  const [pdf, setPdf] = useState<{ path: string; name: string } | null>(null);
-  const showPdf = useCallback((node: FileNode) => setPdf({ path: node.id, name: node.name }), []);
+  // ── Opening files ──
+  // What opens a file is the person's choice (hooks/useOpenWith.ts); "here" shows it over the list.
+  const [shown, setShown] = useState<{ path: string; name: string } | null>(null);
+  const [choosing, setChoosing] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const showHere = useCallback((node: FileNode) => setShown({ path: node.id, name: node.name }), []);
+  const { choices, setChoices, openers, open: openFile, openWith } = useOpenWith(ctx, {
+    resourceId, folder: rootPath, showHere, say: setNotice,
+  });
 
   const handleDoubleClick = useCallback(
     (node: FileNode) => {
       if (node.type !== "file") return;
-      if (isPdfFile(node.name)) showPdf(node);
-      else if (isImageFile(node.name)) void openInImageEditor(node);
-      else if (isCodeOrTextFile(node.name)) openInCodeEditor(node);
-      else openInDefaultApp(node);
+      setNotice(null);
+      openFile(node);
     },
-    [showPdf, openInImageEditor, openInCodeEditor, openInDefaultApp],
+    [openFile],
   );
 
   // Clear file info on unmount
@@ -629,25 +579,25 @@ function LocalFolderBrowser({
       }
 
       if (node.type === "file") {
-        if (isCodeOrTextFile(node.name)) {
-          fileItems.push(
-            { label: "Open in Code Editor", icon: FileCode, onAction: () => openInCodeEditor(node) },
-          );
+        const kind = kindOf(node.name);
+        const usual = usualOpener(kind, choices, openers[kind]).choice.opener;
+        fileItems.push({ label: "Open", icon: FolderOpen, onAction: () => handleDoubleClick(node) });
+        if (!isMulti) {
+          const label = FILE_KINDS.find((entry) => entry.kind === kind)?.label ?? "files";
+          fileItems.push({
+            label: "Open with", icon: ExternalLink, onAction: () => {},
+            children: [
+              ...openers[kind].map((entry): ContextMenuItem => ({
+                label: entry.label,
+                ...(entry.opener === usual ? { checked: true } : {}),
+                onAction: () => { setNotice(null); void openWith(node, entry.opener, true); },
+              })),
+              separator,
+              { label: `Choose for ${label}…`, onAction: () => setChoosing(true) },
+            ],
+          });
         }
-        if (isImageFile(node.name)) {
-          fileItems.push(
-            { label: "Edit in Image Editor", icon: Paintbrush, onAction: () => void openInImageEditor(node) },
-          );
-        }
-        if (isPdfFile(node.name)) {
-          fileItems.push(
-            { label: "View PDF", icon: FileText, onAction: () => showPdf(node) },
-          );
-        }
-        fileItems.push(
-          { label: "Open in Default App", icon: ExternalLink, onAction: () => openInDefaultApp(node) },
-          separator,
-        );
+        fileItems.push(separator);
       }
 
       // Favourite toggle: "Remove" only when every target is already a favourite.
@@ -745,7 +695,7 @@ function LocalFolderBrowser({
       return buildPaneMenu(dismiss, fileItems);
     },
     [loadChildren, reloadFolder, buildPaneMenu, dismiss, rootPath, tableSelected, data,
-     refreshParent, copy, cut, paste, canPaste, pasteLabel, isFavourite, addFavourites, removeFavourites, confirm, openInCodeEditor, openInDefaultApp, openInImageEditor, showPdf, ctx],
+     refreshParent, copy, cut, paste, canPaste, pasteLabel, isFavourite, addFavourites, removeFavourites, confirm, choices, openers, openWith, handleDoubleClick, ctx],
   );
 
   const handleContextMenu = useCallback((node: FileNode, e: React.MouseEvent) => {
@@ -766,6 +716,8 @@ function LocalFolderBrowser({
         disabled: !canPaste,
         onAction: async () => { await paste(targetFolder); reloadFolder(targetFolder); },
       },
+      separator,
+      { label: "Opening files…", icon: ExternalLink, onAction: () => setChoosing(true) },
     ];
     return buildPaneMenu(dismiss, items);
   }, [activeFolder, rootPath, buildPaneMenu, dismiss, reloadFolder, paste, canPaste, pasteLabel]);
@@ -903,16 +855,21 @@ function LocalFolderBrowser({
           <Button size="sm" variant="ghost" onClick={() => setExchangeError(null)}>Dismiss</Button>
         </div>
       )}
-      {pdf && (
-        <PdfViewer
-          ctx={ctx}
-          folder={rootPath}
-          path={pdf.path}
-          name={pdf.name}
-          onOpenExternal={() => { ctx.sdk.localFiles?.openPath(pdf.path).catch(() => {}); }}
-          onClose={() => setPdf(null)}
-        />
+      {notice && (
+        <div role="status" className="comp-local-folder-page__notice absolute inset-x-0 bottom-0 z-50 flex items-center gap-2 border-t border-header-border bg-background px-3 py-1.5">
+          <span className="min-w-0 flex-1 break-words">{notice}</span>
+          <Button size="sm" variant="ghost" onClick={() => setNotice(null)}>Dismiss</Button>
+        </div>
       )}
+      {shown && (() => {
+        const view = {
+          ctx, folder: rootPath, path: shown.path, name: shown.name,
+          onOpenExternal: () => { ctx.sdk.localFiles?.openPath(shown.path).catch(() => {}); },
+          onClose: () => setShown(null),
+        };
+        return kindOf(shown.name) === "pdf" ? <PdfViewer {...view} /> : <TextViewer key={shown.path} {...view} adapter={adapter} />;
+      })()}
+      {choosing && <OpeningFiles choices={choices} openers={openers} onChange={setChoices} onClose={() => setChoosing(false)} />}
       {!hostSidebar && (
         <FileNavigator
           data={data}

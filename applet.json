@@ -330,7 +330,7 @@
       "category": "files",
       "permission": "local_folder:write",
       "defaultEnabled": true,
-      "description": "Write text content to a file under the local-folder resource basePath.",
+      "description": "Write text content to a file under the local-folder resource basePath. With expectedSha256 (of the file as you read it) a file that changed since is not overwritten.",
       "handler": "backend",
       "paramsSchema": {
         "type": "object",
@@ -342,6 +342,9 @@
             "type": "string"
           },
           "content": {
+            "type": "string"
+          },
+          "expectedSha256": {
             "type": "string"
           }
         },
@@ -399,7 +402,7 @@
       "category": "files",
       "permission": "local_folder:write",
       "defaultEnabled": true,
-      "description": "Replace a file under the local-folder resource basePath with the bytes of a base64 text (the counterpart of readFileBase64).",
+      "description": "Replace a file under the local-folder resource basePath with the bytes of a base64 text (the counterpart of readFileBase64). With expectedSha256 (of the file as you read it) a file that changed since is not overwritten.",
       "handler": "backend",
       "paramsSchema": {
         "type": "object",
@@ -411,6 +414,9 @@
             "type": "string"
           },
           "dataBase64": {
+            "type": "string"
+          },
+          "expectedSha256": {
             "type": "string"
           }
         },

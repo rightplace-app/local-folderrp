@@ -105,16 +105,18 @@ impl Folder<'_> {
     pub fn read_binary_base64(&self, path: &str) -> R {
         self.call("readBinary", json!({ "path": path }))
     }
-    pub fn write_text(&self, path: &str, content: &str, overwrite: bool) -> Result<(), MethodError> {
-        self.call("writeText", json!({ "path": path, "content": content, "overwrite": overwrite }))?;
+    /// `expected`: the SHA-256 of the file as the caller read it. Core compares and replaces in one
+    /// step, and refuses when the file is another one now ("File changed on disk").
+    pub fn write_text(&self, path: &str, content: &str, overwrite: bool, expected: Option<&str>) -> Result<(), MethodError> {
+        self.call("writeText", with_expected(json!({ "path": path, "content": content, "overwrite": overwrite }), expected))?;
         Ok(())
     }
     pub fn write_binary(&self, path: &str, data: &[Value], overwrite: bool) -> Result<(), MethodError> {
         let bytes: Vec<u8> = data.iter().map(|n| to_uint8(n.as_f64().unwrap_or(0.0))).collect();
-        self.write_base64(path, &base64(&bytes), overwrite)
+        self.write_base64(path, &base64(&bytes), overwrite, None)
     }
-    pub fn write_base64(&self, path: &str, data: &str, overwrite: bool) -> Result<(), MethodError> {
-        self.call("writeBinary", json!({ "path": path, "dataBase64": data, "overwrite": overwrite }))?;
+    pub fn write_base64(&self, path: &str, data: &str, overwrite: bool, expected: Option<&str>) -> Result<(), MethodError> {
+        self.call("writeBinary", with_expected(json!({ "path": path, "dataBase64": data, "overwrite": overwrite }), expected))?;
         Ok(())
     }
     pub fn mkdir(&self, path: &str) -> Result<(), MethodError> {
@@ -155,6 +157,13 @@ impl Folder<'_> {
         };
         Ok(Value::Array(items.iter().map(|rel| json!(absolute(base_path, &to_js_string(rel)))).collect()))
     }
+}
+
+fn with_expected(mut params: Value, expected: Option<&str>) -> Value {
+    if let Some(sha256) = expected {
+        params["expectedSha256"] = json!(sha256);
+    }
+    params
 }
 
 /// `absolute(basePath, relative)`.

@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { kindOf, openersFor, usualOpener } from "./open-with.js";
+
+const docs = { appletId: "@rightplace/docs", label: "Docs" };
+const other = { appletId: "@acme/notes", label: "Acme Notes" };
+const names = (list: { opener: string }[]) => list.map((entry) => entry.opener);
+
+describe("what opens a file", () => {
+  it("knows the kind by the name", () => {
+    expect(["a.MD", "page.html", "x.rs", "logo.PNG", "r.pdf", "movie.mp4", "Makefile"].map(kindOf))
+      .toEqual(["markdown", "web", "code", "picture", "pdf", "other", "code"]);
+  });
+
+  it("puts the usual way first", () => {
+    expect(names(openersFor("markdown", [other, docs]))).toEqual(["tool:@rightplace/docs", "here", "tool:@acme/notes", "code", "default-app"]);
+    expect(names(openersFor("code", []))).toEqual(["code", "here", "default-app"]);
+    expect(names(openersFor("pdf", []))).toEqual(["here", "default-app"]);
+    expect(names(openersFor("other", []))).toEqual(["default-app"]);
+  });
+
+  it("works on a RightPlace that cannot list tools", () => {
+    expect(names(openersFor("markdown", null))).toEqual(["tool:@rightplace/docs", "here", "code", "default-app"]);
+    expect(names(openersFor("markdown", null, { missing: ["@rightplace/docs"] }))).toEqual(["here", "code", "default-app"]);
+    expect(names(openersFor("picture", null))).toEqual(["tool:@rightplace/image-editor", "default-app"]);
+  });
+
+  it("offers the computer's own apps for the files they open", () => {
+    const apps = [{ name: "Zed", group: "code" }, { name: "Photoshop", group: "image" }] as const;
+    expect(names(openersFor("code", [], { apps }))).toEqual(["code", "here", "default-app", "app:Zed"]);
+    expect(names(openersFor("picture", null, { apps }))).toEqual(["tool:@rightplace/image-editor", "default-app", "app:Photoshop"]);
+    expect(names(openersFor("pdf", [], { apps }))).toEqual(["here", "default-app"]);
+  });
+
+  it("keeps the person's choice, and says when it is gone", () => {
+    const choices = { markdown: "tool:@acme/notes" } as const;
+    expect(usualOpener("markdown", choices, openersFor("markdown", [docs, other]))).toEqual({ choice: { opener: "tool:@acme/notes", label: "Acme Notes" }, gone: false });
+    const left = usualOpener("markdown", choices, openersFor("markdown", [docs]));
+    expect([left.choice.opener, left.gone]).toEqual(["tool:@rightplace/docs", true]);
+  });
+});

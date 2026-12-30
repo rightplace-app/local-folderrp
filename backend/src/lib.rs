@@ -238,11 +238,14 @@ fn git_ignored_paths(ctx: &Ctx, params: Value) -> R {
     let entries = folder.list(&folder.relative_to(&base, &path)?, json!({ "markIgnored": true }))?;
     Ok(Value::Array(entries.iter().filter(|e| e.ignored).map(|e| json!(e.name)).collect()))
 }
+fn expected(args: &Map<String, Value>) -> Option<&str> {
+    args.get("expectedSha256").and_then(Value::as_str)
+}
 fn write_file(ctx: &Ctx, params: Value) -> R {
-    let args = pick(&params, &[("path", Kind::Str), ("basePath", Kind::Str), ("content", Kind::Str)], &[])?;
+    let args = pick(&params, &[("path", Kind::Str), ("basePath", Kind::Str), ("content", Kind::Str)], &[("expectedSha256", Kind::Str)])?;
     let (path, base) = path_base(&args);
     let folder = files::open(ctx, PROFILE, PREFIX)?;
-    folder.write_text(&folder.relative_to(&base, &path)?, args["content"].as_str().unwrap_or_default(), true)?;
+    folder.write_text(&folder.relative_to(&base, &path)?, args["content"].as_str().unwrap_or_default(), true, expected(&args))?;
     Ok(Value::Null)
 }
 fn write_binary(ctx: &Ctx, params: Value) -> R {
@@ -255,17 +258,17 @@ fn write_binary(ctx: &Ctx, params: Value) -> R {
 }
 /// The counterpart of `readFileBase64`: replaces a file with the bytes of a base64 text.
 fn write_file_base64(ctx: &Ctx, params: Value) -> R {
-    let args = pick(&params, &[("path", Kind::Str), ("basePath", Kind::Str), ("dataBase64", Kind::Str)], &[])?;
+    let args = pick(&params, &[("path", Kind::Str), ("basePath", Kind::Str), ("dataBase64", Kind::Str)], &[("expectedSha256", Kind::Str)])?;
     let (path, base) = path_base(&args);
     let folder = files::open(ctx, PROFILE, PREFIX)?;
-    folder.write_base64(&folder.relative_to(&base, &path)?, args["dataBase64"].as_str().unwrap_or_default(), true)?;
+    folder.write_base64(&folder.relative_to(&base, &path)?, args["dataBase64"].as_str().unwrap_or_default(), true, expected(&args))?;
     Ok(Value::Null)
 }
 fn create_file(ctx: &Ctx, params: Value) -> R {
     let args = pick(&params, PATH_BASE, &[])?;
     let (path, base) = path_base(&args);
     let folder = files::open(ctx, PROFILE, PREFIX)?;
-    folder.write_text(&folder.relative_to(&base, &path)?, "", false)?;
+    folder.write_text(&folder.relative_to(&base, &path)?, "", false, None)?;
     Ok(Value::Null)
 }
 fn create_folder(ctx: &Ctx, params: Value) -> R {
