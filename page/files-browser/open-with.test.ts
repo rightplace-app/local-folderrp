@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kindOf, openersFor, usualOpener } from "./open-with.js";
+import { kindOf, openersFor, openersForFile, usualOpener } from "./open-with.js";
 
 const docs = { appletId: "@rightplace/docs", label: "Docs" };
 const other = { appletId: "@acme/notes", label: "Acme Notes" };
@@ -18,6 +18,11 @@ describe("what opens a file", () => {
     expect(names(openersFor("other", []))).toEqual(["default-app"]);
   });
 
+  it("keeps the tools known here when RightPlace lists none yet, and names each once", () => {
+    expect(names(openersFor("picture", []))).toEqual(["tool:@rightplace/image-editor", "default-app"]);
+    expect(names(openersFor("markdown", [docs])).filter((opener) => opener.startsWith("tool:"))).toEqual(["tool:@rightplace/docs"]);
+  });
+
   it("works on a RightPlace that cannot list tools", () => {
     expect(names(openersFor("markdown", null))).toEqual(["tool:@rightplace/docs", "here", "code", "default-app"]);
     expect(names(openersFor("markdown", null, { missing: ["@rightplace/docs"] }))).toEqual(["here", "code", "default-app"]);
@@ -29,6 +34,10 @@ describe("what opens a file", () => {
     expect(names(openersFor("code", [], { apps }))).toEqual(["code", "here", "default-app", "app:Zed"]);
     expect(names(openersFor("picture", null, { apps }))).toEqual(["tool:@rightplace/image-editor", "default-app", "app:Photoshop"]);
     expect(names(openersFor("pdf", [], { apps }))).toEqual(["here", "default-app"]);
+    const code = openersFor("code", [], { apps });
+    expect(names(openersForFile("/u/me/a.ts", code))).toContain("app:Zed");
+    expect(names(openersForFile("/u/me/.env", code))).not.toContain("app:Zed");
+    expect(names(openersForFile("/u/me/.github/ci.yml", code))).not.toContain("app:Zed");
   });
 
   it("keeps the person's choice, and says when it is gone", () => {

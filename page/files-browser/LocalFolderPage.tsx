@@ -37,7 +37,7 @@ import {
 import PdfViewer from "./PdfViewer.js";
 import TextViewer from "./TextViewer.js";
 import OpeningFiles from "./OpeningFiles.js";
-import { FILE_KINDS, kindOf, usualOpener } from "./open-with.js";
+import { FILE_KINDS, kindOf, openersForFile, usualOpener } from "./open-with.js";
 import { useOpenWith } from "./hooks/useOpenWith.js";
 import {
   selectedFileInfoAtom,
@@ -580,14 +580,15 @@ function LocalFolderBrowser({
 
       if (node.type === "file") {
         const kind = kindOf(node.name);
-        const usual = usualOpener(kind, choices, openers[kind]).choice.opener;
+        const ways = openersForFile(node.id, openers[kind]);
+        const usual = usualOpener(kind, choices, ways).choice.opener;
         fileItems.push({ label: "Open", icon: FolderOpen, onAction: () => handleDoubleClick(node) });
         if (!isMulti) {
           const label = FILE_KINDS.find((entry) => entry.kind === kind)?.label ?? "files";
           fileItems.push({
             label: "Open with", icon: ExternalLink, onAction: () => {},
             children: [
-              ...openers[kind].map((entry): ContextMenuItem => ({
+              ...ways.map((entry): ContextMenuItem => ({
                 label: entry.label,
                 ...(entry.opener === usual ? { checked: true } : {}),
                 onAction: () => { setNotice(null); void openWith(node, entry.opener, true); },

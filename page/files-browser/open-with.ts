@@ -54,7 +54,8 @@ const DEFAULT_APP: OpenerChoice = { opener: "default-app", label: "Default app" 
 
 const DOCS = "@rightplace/docs";
 const IMAGE_EDITOR = "@rightplace/image-editor";
-/** The tools for files known here, for a RightPlace that cannot list them (`workspaces.listFileTools`). */
+/** The tools for files known here. `workspaces.listFileTools` adds the others: a tool is in its list only
+ *  once its own manifest says what it opens. */
 const KNOWN_TOOLS: Partial<Record<FileKind, FileTool[]>> = {
   markdown: [{ appletId: DOCS, label: "Docs" }],
   web: [{ appletId: DOCS, label: "Docs" }],
@@ -65,14 +66,16 @@ const FIRST_TOOL: Partial<Record<FileKind, string>> = { markdown: DOCS, web: DOC
 
 /**
  * The ways to open a file of `kind`, the usual one first, the computer's own apps last. `tools` is what
- * RightPlace says opens it; null on a RightPlace that cannot say. `missing`: tools found not to be there.
+ * RightPlace says opens it, beside the ones known here; null on a RightPlace that cannot say. `missing`: tools found not to be there.
  */
 export function openersFor(
   kind: FileKind,
   tools: readonly FileTool[] | null,
   { apps = [], missing = [] }: { apps?: readonly SystemApp[]; missing?: readonly string[] } = {},
 ): OpenerChoice[] {
-  const known = (tools ?? KNOWN_TOOLS[kind] ?? []).filter((tool) => !missing.includes(tool.appletId));
+  const listed = tools ?? [];
+  const known = [...listed, ...(KNOWN_TOOLS[kind] ?? []).filter((tool) => !listed.some((entry) => entry.appletId === tool.appletId))]
+    .filter((tool) => !missing.includes(tool.appletId));
   const first = FIRST_TOOL[kind];
   const ordered = [...known].sort((a, b) => Number(b.appletId === first) - Number(a.appletId === first));
   const choices: OpenerChoice[] = ordered.map((tool) => ({ opener: `tool:${tool.appletId}` as const, label: tool.label }));
@@ -88,6 +91,12 @@ export function openersFor(
   const group = text ? "code" : kind === "picture" ? "image" : null;
   for (const app of apps) if (app.group === group) choices.push({ opener: `app:${app.name}`, label: app.name });
   return choices;
+}
+
+/** The ways for one file: RightPlace hands no hidden file, and none in a hidden folder, to another app. */
+export function openersForFile(path: string, openers: readonly OpenerChoice[]): OpenerChoice[] {
+  const hidden = path.split(/[\\/]/).some((part) => part.startsWith("."));
+  return hidden ? openers.filter((entry) => !entry.opener.startsWith("app:")) : [...openers];
 }
 
 export type OpenWithChoices = Partial<Record<FileKind, Opener>>;

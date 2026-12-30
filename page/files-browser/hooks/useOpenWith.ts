@@ -5,7 +5,7 @@ import { useStatefulId } from "@rightplace/ui";
 
 import { buildCodeAppletTabPath, findCodeEditorTarget } from "../code-editor-target.js";
 import {
-  FILE_KINDS, fileSeed, kindOf, openersFor, usualOpener,
+  FILE_KINDS, fileSeed, kindOf, openersFor, openersForFile, usualOpener,
   type FileKind, type FileTool, type Opener, type OpenerChoice, type OpenWithChoices, type SystemApp,
 } from "../open-with.js";
 
@@ -108,7 +108,10 @@ export function useOpenWith(ctx: AppletCtx, { resourceId, folder, showHere, say 
         await files.openWith(node.id, name);
       } catch (error) {
         console.warn("[local-folder] the app could not be opened:", error);
-        say(`${name} could not be opened.`);
+        // RightPlace hands other apps files of the home folder only.
+        say(String((error as { message?: unknown } | null)?.message ?? error).includes("file_path_not_allowed")
+          ? `RightPlace opens files outside your home folder in no other app. ${node.name} was not opened.`
+          : `${name} could not be opened.`);
       }
       return;
     }
@@ -130,7 +133,8 @@ export function useOpenWith(ctx: AppletCtx, { resourceId, folder, showHere, say 
 
   const open = useCallback((node: FileNode) => {
     const kind = kindOf(node.name);
-    const { choice, gone } = usualOpener(kind, choices, openers[kind]);
+    const { gone } = usualOpener(kind, choices, openers[kind]);
+    const { choice } = usualOpener(kind, choices, openersForFile(node.id, openers[kind]));
     // A choice is gone only when what is there now is known.
     const wanted = choices[kind] ?? "";
     if (gone && (wanted.startsWith("app:") ? apps !== null : tools !== null || missing.includes(wanted.slice("tool:".length)))) {
