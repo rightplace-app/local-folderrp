@@ -135,6 +135,60 @@ function buildFilter(s: ConvertSettings): string {
   return parts.join(" ");
 }
 
+/** One colour step: a row per channel of [r, g, b, offset], values 0 to 255. */
+type ColorStep = readonly (readonly [number, number, number, number])[];
+
+/** The steps of `buildFilter`, in its order, with the numbers of the CSS filter functions. */
+function colorSteps(s: ConvertSettings): ColorStep[] {
+  const steps: ColorStep[] = [];
+  const same = (scale: number, offset: number): ColorStep => [[scale, 0, 0, offset], [0, scale, 0, offset], [0, 0, scale, offset]];
+  if (s.grayscale) {
+    const gray = [0.2126, 0.7152, 0.0722, 0] as const;
+    steps.push([gray, gray, gray]);
+  }
+  if (s.sepia) steps.push([[0.393, 0.769, 0.189, 0], [0.349, 0.686, 0.168, 0], [0.272, 0.534, 0.131, 0]]);
+  if (s.invert) steps.push(same(-1, 255));
+  if (s.brightness !== 100) steps.push(same(s.brightness / 100, 0));
+  if (s.contrast !== 100) steps.push(same(s.contrast / 100, 127.5 * (1 - s.contrast / 100)));
+  if (s.saturation !== 100) {
+    const k = s.saturation / 100;
+    steps.push([
+      [0.213 + 0.787 * k, 0.715 - 0.715 * k, 0.072 - 0.072 * k, 0],
+      [0.213 - 0.213 * k, 0.715 + 0.285 * k, 0.072 - 0.072 * k, 0],
+      [0.213 - 0.213 * k, 0.715 - 0.715 * k, 0.072 + 0.928 * k, 0],
+    ]);
+  }
+  return steps;
+}
+
+/** Applies the colour settings to RGBA bytes in place. What is transparent stays so. */
+export function adjustPixels(data: Uint8ClampedArray, settings: ConvertSettings): void {
+  const steps = colorSteps(settings);
+  if (steps.length === 0) return;
+  const clamp = (v: number) => (v < 0 ? 0 : v > 255 ? 255 : v);
+  for (let i = 0; i < data.length; i += 4) {
+    let r = data[i], g = data[i + 1], b = data[i + 2];
+    for (const [x, y, z] of steps) {
+      const nr = clamp(x[0] * r + x[1] * g + x[2] * b + x[3]);
+      const ng = clamp(y[0] * r + y[1] * g + y[2] * b + y[3]);
+      const nb = clamp(z[0] * r + z[1] * g + z[2] * b + z[3]);
+      r = nr; g = ng; b = nb;
+    }
+    data[i] = r; data[i + 1] = g; data[i + 2] = b;
+  }
+}
+
+/** Rows read at a time, so a large photo is not held in memory twice. */
+const STRIP_ROWS = 512;
+
+function adjustCanvas(ctx: CanvasRenderingContext2D, width: number, height: number, settings: ConvertSettings): void {
+  for (let y = 0; y < height; y += STRIP_ROWS) {
+    const strip = ctx.getImageData(0, y, width, Math.min(STRIP_ROWS, height - y));
+    adjustPixels(strip.data, settings);
+    ctx.putImageData(strip, 0, y);
+  }
+}
+
 /** Aspect-preserving target size. Never upscales. */
 function targetSize(
   srcW: number,
@@ -184,13 +238,17 @@ export async function convertImage(
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D context unavailable");
 
-  if (settings.format === "jpeg") {
+  const filter = buildFilter(settings);
+  // WebKit (macOS) has no canvas filter and ignores one without an error: there the colours are
+  // worked out here, after drawing.
+  const ownColors = filter !== "" && !("filter" in (ctx as object));
+  const whiteBackdrop = () => {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, outW, outH);
-  }
-
-  const filter = buildFilter(settings);
-  if (filter) ctx.filter = filter;
+  };
+  // The settings change the picture, not the backdrop, so then the backdrop comes last.
+  if (settings.format === "jpeg" && !ownColors) whiteBackdrop();
+  if (filter && !ownColors) ctx.filter = filter;
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
 
@@ -199,6 +257,15 @@ export async function convertImage(
   if (settings.rotate) ctx.rotate((settings.rotate * Math.PI) / 180);
   ctx.scale(settings.flipH ? -1 : 1, settings.flipV ? -1 : 1);
   ctx.drawImage(img, -scaledW / 2, -scaledH / 2, scaledW, scaledH);
+
+  if (ownColors) {
+    adjustCanvas(ctx, outW, outH, settings);
+    if (settings.format === "jpeg") {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalCompositeOperation = "destination-over";
+      whiteBackdrop();
+    }
+  }
 
   const quality =
     settings.format === "png"

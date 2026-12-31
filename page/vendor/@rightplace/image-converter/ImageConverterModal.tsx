@@ -684,10 +684,12 @@ export function ImageConverterModal<Item extends ConverterItem>({
       </Modal.Header>
 
       <Modal.Body className="comp-media-converter__body !p-0">
-        <div className="flex h-[70vh] min-h-[420px]">
+        {/* Side by side, or in a narrow pane the preview pinned on top and the rest scrolling below it. */}
+        <div className="@container">
+        <div className="flex h-[70vh] min-h-[420px] @max-[720px]:flex-col @max-[720px]:overflow-y-auto">
           {/* ── Column 1 (bulk only): file list ── */}
           {multi && (
-            <div className="comp-media-converter__file-list flex w-60 shrink-0 flex-col border-r border-border/40">
+            <div className="comp-media-converter__file-list flex shrink-0 flex-col border-border/40 @min-[720px]:w-60 @min-[720px]:border-r @max-[720px]:max-h-44 @max-[720px]:border-b">
               <button
                 onClick={() => setSelectedId(ALL)}
                 className={`comp-media-converter__all-files flex items-center gap-2 border-b border-border/40 px-3 text-left ${
@@ -745,7 +747,7 @@ export function ImageConverterModal<Item extends ConverterItem>({
           )}
 
           {/* ── Column 2: controls ── */}
-          <div className="comp-media-converter__controls-col w-[300px] shrink-0 border-r border-border/40">
+          <div className="comp-media-converter__controls-col shrink-0 border-border/40 @min-[720px]:w-[300px] @min-[720px]:border-r">
             <ControlsPanel
               value={previewSettings}
               onChange={handleControlsChange}
@@ -761,7 +763,7 @@ export function ImageConverterModal<Item extends ConverterItem>({
           </div>
 
           {/* ── Column 3: preview ── */}
-          <div className="comp-media-converter__preview-col flex min-w-0 flex-1 flex-col">
+          <div className="comp-media-converter__preview-col flex min-w-0 flex-col border-border/40 @min-[720px]:flex-1 @max-[720px]:sticky @max-[720px]:top-0 @max-[720px]:z-10 @max-[720px]:bg-card @max-[720px]:order-first @max-[720px]:h-[45%] @max-[720px]:min-h-[220px] @max-[720px]:shrink-0 @max-[720px]:border-b">
             <div
               className="comp-media-converter__preview-toolbar flex shrink-0 items-center gap-2 border-b border-border/40 px-3"
               style={{ height: "var(--toolbar-height)" }}
@@ -853,6 +855,7 @@ export function ImageConverterModal<Item extends ConverterItem>({
               )}
             </div>
           </div>
+        </div>
         </div>
       </Modal.Body>
 
