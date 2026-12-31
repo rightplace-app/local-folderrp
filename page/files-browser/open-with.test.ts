@@ -12,8 +12,8 @@ describe("what opens a file", () => {
   });
 
   it("lets the default app have only the files known to be shown there", () => {
-    const runs = ["a.sh", "b.PY", "c.js", "Install.command", "setup.exe", "x.AppImage", "a.bat.", "new.kind", "log.1", "tool", "pdf", "go", "txt", ".hidden"];
-    const shown = ["a.txt", "b.JSON", "c.md", "d.ts", "r.pdf", "movie.mp4", "notes.docx", "a.b.zip", "Makefile", ".gitignore", ".env"];
+    const runs = ["a.sh", "b.PY", "c.js", "d.jsx", "Install.command", "setup.exe", "x.AppImage", "a.bat.", "new.kind", "log.1", "tool", "pdf", "go", "txt", ".hidden", "Makefile", "README", ".env", "report.pdf ", "movie.mp4.", "a.txt. "];
+    const shown = ["a.txt", "b.JSON", "c.md", "d.ts", "r.pdf", "movie.mp4", "notes.docx", "a.b.zip"];
     expect(runs.filter((name) => !mayRun(name))).toEqual([]);
     expect(shown.filter(mayRun)).toEqual([]);
   });

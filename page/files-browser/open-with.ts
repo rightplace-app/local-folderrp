@@ -33,21 +33,19 @@ export function kindOf(name: string): FileKind {
 /** Files the computer's own app shows and does not run. Everything not named here may be a program. */
 const SHOWN = new Set([
   "pdf", "png", "jpg", "jpeg", "webp", "gif", "bmp", "ico", "svg", "avif", "heic", "heif", "tif", "tiff", "raw", "dng", "cr2", "nef", "arw",
-  "txt", "md", "markdown", "html", "htm", "json", "css", "scss", "ts", "tsx", "jsx", "rs", "go", "java", "c", "cpp", "h", "hpp", "swift",
-  "kt", "sql", "yaml", "yml", "xml", "toml", "ini", "cfg", "conf", "csv", "tsv", "log", "env", "gitignore", "dockerignore", "cmake", "gradle",
+  "txt", "md", "markdown", "html", "htm", "json", "css", "scss", "ts", "tsx", "rs", "go", "java", "c", "cpp", "h", "hpp", "swift",
+  "kt", "sql", "yaml", "yml", "xml", "toml", "ini", "cfg", "conf", "csv", "tsv", "log", "cmake", "gradle",
   "rtf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "pages", "numbers", "key", "epub", "ics", "vcf", "eml",
   "mp3", "wav", "m4a", "aac", "flac", "ogg", "opus", "aif", "aiff", "mid", "midi", "mp4", "mov", "m4v", "webm", "mkv", "avi", "mpg", "mpeg", "srt", "vtt",
   "psd", "ai", "eps", "indd", "sketch", "fig", "xd", "afphoto", "afdesign", "afpub", "blend", "obj", "stl", "glb", "gltf", "step", "dwg", "dxf",
   "ttf", "otf", "woff", "woff2", "zip", "gz", "tgz", "tar", "bz2", "xz", "7z", "rar",
 ]);
-const TEXTS_BY_NAME = new Set(["makefile", "dockerfile", "license", "readme", "changelog"]);
 
 /** Whether the computer's own app for the file may run or install it instead of showing it. */
 export function mayRun(name: string): boolean {
-  const plain = name.replace(/[. ]+$/, "").toLowerCase();
-  const dot = plain.lastIndexOf(".");
-  // Without a dot the name says nothing: a file named "pdf" or "go" may be a program.
-  return dot < 0 ? !TEXTS_BY_NAME.has(plain) : !SHOWN.has(plain.slice(dot + 1));
+  // The name as it is: without an extension ("tool", ".hidden", "a.pdf ") it says nothing about the file.
+  const dot = name.lastIndexOf(".");
+  return dot < 1 || !SHOWN.has(name.slice(dot + 1).toLowerCase());
 }
 
 /** `tool:<Applet id>`, `app:<name>` of an app on this computer, or one of the two ways that name neither. */
