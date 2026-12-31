@@ -1,4 +1,5 @@
-// What opens a file: the kinds of file, the ways to open each, and the person's choice per kind
+// What opens a file: the kinds of file, the ways to open each, and the person's choice per kind.
+// Local Folder shows no file itself: a RightPlace tool opens it, and where there is none, another app
 // (docs/proposals/2026-12-30-open-files-with.md in rightplace-project).
 
 export type FileKind = "markdown" | "web" | "code" | "picture" | "pdf" | "other";
@@ -29,8 +30,8 @@ export function kindOf(name: string): FileKind {
   return FILE_KINDS.find((entry) => entry.extensions.includes(extension))?.kind ?? "other";
 }
 
-/** `tool:<Applet id>`, `app:<name>` of an app on this computer, or one of the ways that need neither. */
-export type Opener = "here" | "code" | "default-app" | `tool:${string}` | `app:${string}`;
+/** `tool:<Applet id>`, `app:<name>` of an app on this computer, or one of the two ways that name neither. */
+export type Opener = "code" | "default-app" | `tool:${string}` | `app:${string}`;
 
 export interface FileTool {
   appletId: string;
@@ -48,10 +49,11 @@ export interface OpenerChoice {
   label: string;
 }
 
-const HERE: OpenerChoice = { opener: "here", label: "Here, in Local Folder" };
 const CODE: OpenerChoice = { opener: "code", label: "Code" };
 const DEFAULT_APP: OpenerChoice = { opener: "default-app", label: "Default app" };
 
+/** Code is one of the ways above: it opens the folder's own Code Resource, or the one file. */
+export const CODE_APPLET = "@rightplace/code";
 const DOCS = "@rightplace/docs";
 const IMAGE_EDITOR = "@rightplace/image-editor";
 /** The tools for files known here. `workspaces.listFileTools` adds the others: a tool is in its list only
@@ -65,7 +67,8 @@ const KNOWN_TOOLS: Partial<Record<FileKind, FileTool[]>> = {
 const FIRST_TOOL: Partial<Record<FileKind, string>> = { markdown: DOCS, web: DOCS, picture: IMAGE_EDITOR };
 
 /**
- * The ways to open a file of `kind`, the usual one first, the computer's own apps last. `tools` is what
+ * The ways to open a file of `kind`, the usual one first: the tools, the person's own apps (Settings >
+ * "Open with other apps"), then the app the computer uses. `tools` is what
  * RightPlace says opens it, beside the ones known here; null on a RightPlace that cannot say. `missing`: tools found not to be there.
  */
 export function openersFor(
@@ -73,24 +76,17 @@ export function openersFor(
   tools: readonly FileTool[] | null,
   { apps = [], missing = [] }: { apps?: readonly SystemApp[]; missing?: readonly string[] } = {},
 ): OpenerChoice[] {
-  const listed = tools ?? [];
+  const listed = (tools ?? []).filter((tool) => tool.appletId !== CODE_APPLET);
   const known = [...listed, ...(KNOWN_TOOLS[kind] ?? []).filter((tool) => !listed.some((entry) => entry.appletId === tool.appletId))]
     .filter((tool) => !missing.includes(tool.appletId));
   const first = FIRST_TOOL[kind];
   const ordered = [...known].sort((a, b) => Number(b.appletId === first) - Number(a.appletId === first));
   const choices: OpenerChoice[] = ordered.map((tool) => ({ opener: `tool:${tool.appletId}` as const, label: tool.label }));
   const text = kind === "markdown" || kind === "web" || kind === "code";
-  if (kind === "code") choices.unshift(CODE);
-  if (text || kind === "pdf") {
-    // A kind with its own tool shows here second; the others show here first, except code.
-    const usual = ordered.some((tool) => tool.appletId === first);
-    choices.splice(kind === "code" || usual ? 1 : 0, 0, HERE);
-  }
-  if (kind === "markdown" || kind === "web") choices.push(CODE);
-  choices.push(DEFAULT_APP);
+  if (text && !missing.includes(CODE_APPLET)) choices.splice(kind === "code" ? 0 : choices.length, 0, CODE);
   const group = text ? "code" : kind === "picture" ? "image" : null;
   for (const app of apps) if (app.group === group) choices.push({ opener: `app:${app.name}`, label: app.name });
-  return choices;
+  return [...choices, DEFAULT_APP];
 }
 
 /** The ways for one file: RightPlace hands no hidden file, and none in a hidden folder, to another app. */

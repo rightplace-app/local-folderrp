@@ -12,9 +12,9 @@ describe("what opens a file", () => {
   });
 
   it("puts the usual way first", () => {
-    expect(names(openersFor("markdown", [other, docs]))).toEqual(["tool:@rightplace/docs", "here", "tool:@acme/notes", "code", "default-app"]);
-    expect(names(openersFor("code", []))).toEqual(["code", "here", "default-app"]);
-    expect(names(openersFor("pdf", []))).toEqual(["here", "default-app"]);
+    expect(names(openersFor("markdown", [other, docs]))).toEqual(["tool:@rightplace/docs", "tool:@acme/notes", "code", "default-app"]);
+    expect(names(openersFor("code", []))).toEqual(["code", "default-app"]);
+    expect(names(openersFor("pdf", []))).toEqual(["default-app"]);
     expect(names(openersFor("other", []))).toEqual(["default-app"]);
   });
 
@@ -23,17 +23,23 @@ describe("what opens a file", () => {
     expect(names(openersFor("markdown", [docs])).filter((opener) => opener.startsWith("tool:"))).toEqual(["tool:@rightplace/docs"]);
   });
 
+  it("names Code once, also when RightPlace lists it as a tool", () => {
+    expect(names(openersFor("code", [{ appletId: "@rightplace/code", label: "Code" }]))).toEqual(["code", "default-app"]);
+  });
+
   it("works on a RightPlace that cannot list tools", () => {
-    expect(names(openersFor("markdown", null))).toEqual(["tool:@rightplace/docs", "here", "code", "default-app"]);
-    expect(names(openersFor("markdown", null, { missing: ["@rightplace/docs"] }))).toEqual(["here", "code", "default-app"]);
+    expect(names(openersFor("markdown", null))).toEqual(["tool:@rightplace/docs", "code", "default-app"]);
+    expect(names(openersFor("markdown", null, { missing: ["@rightplace/docs"] }))).toEqual(["code", "default-app"]);
     expect(names(openersFor("picture", null))).toEqual(["tool:@rightplace/image-editor", "default-app"]);
   });
 
   it("offers the computer's own apps for the files they open", () => {
     const apps = [{ name: "Zed", group: "code" }, { name: "Photoshop", group: "image" }] as const;
-    expect(names(openersFor("code", [], { apps }))).toEqual(["code", "here", "default-app", "app:Zed"]);
-    expect(names(openersFor("picture", null, { apps }))).toEqual(["tool:@rightplace/image-editor", "default-app", "app:Photoshop"]);
-    expect(names(openersFor("pdf", [], { apps }))).toEqual(["here", "default-app"]);
+    expect(names(openersFor("code", [], { apps }))).toEqual(["code", "app:Zed", "default-app"]);
+    expect(names(openersFor("picture", null, { apps }))).toEqual(["tool:@rightplace/image-editor", "app:Photoshop", "default-app"]);
+    expect(names(openersFor("pdf", [], { apps }))).toEqual(["default-app"]);
+    // Without a tool the person's own app comes first.
+    expect(names(openersFor("markdown", [], { apps, missing: ["@rightplace/docs", "@rightplace/code"] }))).toEqual(["app:Zed", "default-app"]);
     const code = openersFor("code", [], { apps });
     expect(names(openersForFile("/u/me/a.ts", code))).toContain("app:Zed");
     expect(names(openersForFile("/u/me/.env", code))).not.toContain("app:Zed");

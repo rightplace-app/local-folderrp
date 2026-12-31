@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { findProjectFolder, isProjectFolder } from "./project-folder.js";
-import { urlPathBelow } from "../files-browser/file-address.js";
 
 describe("the project's own folder", () => {
   it("is the folder itself, absolute or as a relative root, never one inside it", () => {
@@ -26,12 +25,5 @@ describe("the project's own folder", () => {
     await expect(findProjectFolder(ctx as never)).resolves.toEqual({ name: "Site", folderPath: "/work/site", resourceId: "b" });
     config.b = "/elsewhere";
     await expect(findProjectFolder(ctx as never)).resolves.toMatchObject({ resourceId: null });
-  });
-});
-
-describe("a PDF's address below the folder", () => {
-  it("encodes each part and refuses a path outside", () => {
-    expect(urlPathBelow("/work/site/", "/work/site/a b/c#1.pdf")).toBe("a%20b/c%231.pdf");
-    expect(urlPathBelow("/work/site", "/work/site2/c.pdf")).toBeNull();
   });
 });

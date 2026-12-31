@@ -34,8 +34,6 @@ import {
   renameEntry,
   moveFiles,
 } from "./lib/bundle-fs-source.js";
-import PdfViewer from "./PdfViewer.js";
-import TextViewer from "./TextViewer.js";
 import OpeningFiles from "./OpeningFiles.js";
 import { FILE_KINDS, kindOf, openersForFile, usualOpener } from "./open-with.js";
 import { useOpenWith } from "./hooks/useOpenWith.js";
@@ -300,13 +298,11 @@ function LocalFolderBrowser({
   const tabProject = useTabProject();
 
   // ── Opening files ──
-  // What opens a file is the person's choice (hooks/useOpenWith.ts); "here" shows it over the list.
-  const [shown, setShown] = useState<{ path: string; name: string } | null>(null);
+  // This page shows no file: a tool or another app does, by the person's choice (hooks/useOpenWith.ts).
   const [choosing, setChoosing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const showHere = useCallback((node: FileNode) => setShown({ path: node.id, name: node.name }), []);
   const { choices, setChoices, openers, open: openFile, openWith } = useOpenWith(ctx, {
-    resourceId, folder: rootPath, showHere, say: setNotice,
+    resourceId, folder: rootPath, say: setNotice,
   });
 
   const handleDoubleClick = useCallback(
@@ -591,7 +587,7 @@ function LocalFolderBrowser({
               ...ways.map((entry): ContextMenuItem => ({
                 label: entry.label,
                 ...(entry.opener === usual ? { checked: true } : {}),
-                onAction: () => { setNotice(null); void openWith(node, entry.opener, true); },
+                onAction: () => { setNotice(null); void openWith(node, entry.opener); },
               })),
               separator,
               { label: `Choose for ${label}…`, onAction: () => setChoosing(true) },
@@ -862,14 +858,6 @@ function LocalFolderBrowser({
           <Button size="sm" variant="ghost" onClick={() => setNotice(null)}>Dismiss</Button>
         </div>
       )}
-      {shown && (() => {
-        const view = {
-          ctx, folder: rootPath, path: shown.path, name: shown.name,
-          onOpenExternal: () => { ctx.sdk.localFiles?.openPath(shown.path).catch(() => {}); },
-          onClose: () => setShown(null),
-        };
-        return kindOf(shown.name) === "pdf" ? <PdfViewer {...view} /> : <TextViewer key={shown.path} {...view} adapter={adapter} />;
-      })()}
       {choosing && <OpeningFiles choices={choices} openers={openers} onChange={setChoices} onClose={() => setChoosing(false)} />}
       {!hostSidebar && (
         <FileNavigator

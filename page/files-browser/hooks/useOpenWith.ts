@@ -5,7 +5,7 @@ import { useStatefulId } from "@rightplace/ui";
 
 import { buildCodeAppletTabPath, findCodeEditorTarget } from "../code-editor-target.js";
 import {
-  FILE_KINDS, fileSeed, kindOf, openersFor, openersForFile, usualOpener,
+  CODE_APPLET, FILE_KINDS, fileSeed, kindOf, openersFor, openersForFile, usualOpener,
   type FileKind, type FileTool, type Opener, type OpenerChoice, type OpenWithChoices, type SystemApp,
 } from "../open-with.js";
 
@@ -21,10 +21,9 @@ interface AppsApi {
 }
 
 /** Opens files the way the person chose, and keeps those choices (one set per account and computer). */
-export function useOpenWith(ctx: AppletCtx, { resourceId, folder, showHere, say }: {
+export function useOpenWith(ctx: AppletCtx, { resourceId, folder, say }: {
   resourceId: string | undefined;
   folder: string;
-  showHere: (node: FileNode) => void;
   /** Tells the person what happened instead of what was asked. */
   say: (message: string) => void;
 }) {
@@ -75,14 +74,17 @@ export function useOpenWith(ctx: AppletCtx, { resourceId, folder, showHere, say 
     ctx.sdk.localFiles?.openPath(node.id).catch(() => say(`${node.name} could not be opened in its default app.`));
   }, [ctx, say]);
 
-  /** `asked`: the person picked this way for this file, so a way that is not there is said. */
-  const openWith = useCallback(async (node: FileNode, opener: Opener, asked: boolean) => {
-    const text = ["markdown", "web", "code"].includes(kindOf(node.name));
-    const otherwise = (reason: string) => {
-      if (asked) say(reason);
-      if (text) showHere(node); else openInDefaultApp(node);
-    };
-    if (opener === "here") return showHere(node);
+  const openTool = useCallback(async (appletId: string, node: FileNode) => {
+    if (!resourceId || typeof ctx.sdk.workspaces?.openAppletTool !== "function") throw new Error("no Applet tools here");
+    await ctx.sdk.workspaces.openAppletTool({
+      appletId,
+      ...(ctx.projectId ? { projectId: ctx.projectId } : {}),
+      seed: fileSeed(resourceId, folder, node),
+    });
+  }, [ctx, folder, resourceId]);
+
+  /** `tried`: the tools that could not open this file, before the next way in the list is taken. */
+  const openWith = useCallback(async (node: FileNode, opener: Opener, tried: readonly Opener[] = []): Promise<void> => {
     if (opener === "default-app") return openInDefaultApp(node);
     if (opener === "code") {
       try {
@@ -98,7 +100,7 @@ export function useOpenWith(ctx: AppletCtx, { resourceId, folder, showHere, say 
       } catch (error) {
         console.error("[local-folder] Code could not open the file:", error);
       }
-      return otherwise("Code opens files of a folder you added to it. This folder is in no Code Applet yet.");
+      // No Code Resource holds the folder: Code opens the one file, in a tab of its own (below).
     }
     if (opener.startsWith("app:")) {
       const name = opener.slice("app:".length);
@@ -115,21 +117,21 @@ export function useOpenWith(ctx: AppletCtx, { resourceId, folder, showHere, say 
       }
       return;
     }
-    const label = openers[kindOf(node.name)].find((entry) => entry.opener === opener)?.label ?? "The tool";
+    const appletId = opener === "code" ? CODE_APPLET : opener.slice("tool:".length);
     try {
-      if (!resourceId || typeof ctx.sdk.workspaces?.openAppletTool !== "function") throw new Error("no Applet tools here");
-      await ctx.sdk.workspaces.openAppletTool({
-        appletId: opener.slice("tool:".length),
-        ...(ctx.projectId ? { projectId: ctx.projectId } : {}),
-        seed: fileSeed(resourceId, folder, node),
-      });
+      await openTool(appletId, node);
     } catch (error) {
       console.warn("[local-folder] the tool could not be opened:", error);
-      setMissing((now) => [...new Set([...now, opener.slice("tool:".length)])]);
-      if (asked) say(`${label} cannot open files here.`);
-      if (text) showHere(node); else openInDefaultApp(node);
+      setMissing((now) => [...new Set([...now, appletId])]);
+      const ways = openers[kindOf(node.name)];
+      const now = [...tried, opener];
+      const next = openersForFile(node.id, ways).find((entry) => !now.includes(entry.opener));
+      const label = ways.find((entry) => entry.opener === opener)?.label ?? "The tool";
+      // Said after a double-click too: the file opens where the person did not expect it.
+      say(`${label} cannot open files here.${next ? ` ${node.name} opens with ${next.label}.` : ""}`);
+      if (next) await openWith(node, next.opener, now);
     }
-  }, [ctx, folder, openInDefaultApp, openers, resourceId, say, showHere]);
+  }, [ctx, openInDefaultApp, openTool, openers, say]);
 
   const open = useCallback((node: FileNode) => {
     const kind = kindOf(node.name);
@@ -137,12 +139,13 @@ export function useOpenWith(ctx: AppletCtx, { resourceId, folder, showHere, say 
     const { choice } = usualOpener(kind, choices, openersForFile(node.id, openers[kind]));
     // A choice is gone only when what is there now is known.
     const wanted = choices[kind] ?? "";
-    if (gone && (wanted.startsWith("app:") ? apps !== null : tools !== null || missing.includes(wanted.slice("tool:".length)))) {
+    // "here" was a way of 0.7.1; it left without a word.
+    if (gone && wanted as string !== "here" && (wanted.startsWith("app:") ? apps !== null : tools !== null || missing.includes(wanted.slice("tool:".length)))) {
       say(`What you chose for these files is not on this computer any more. They open with ${choice.label} now.`);
       const { [kind]: _gone, ...left } = choices;
       setChoices(left);
     }
-    void openWith(node, choice.opener, false);
+    void openWith(node, choice.opener);
   }, [apps, choices, missing, openWith, openers, say, setChoices, tools]);
 
   return { choices, setChoices, openers, open, openWith };

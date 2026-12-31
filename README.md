@@ -6,6 +6,16 @@ Applet id: `@rightplace/local-folder`.
 
 This repository holds the Applet's source and its history from the RightPlace Core Applets workspace. It holds no release package.
 
+## Design direction: Local Folder opens no file itself
+
+Owner, 2026-12-30. Local Folder stays light: it lists, finds, moves and hands over files, and shows none.
+
+1. A file always opens with a RightPlace tool, in a tab of its own: Markdown and HTML with Docs, code and text with Code, pictures with Image Editor.
+2. Where no tool opens the file, an app outside RightPlace does: the person's own app for that kind (Settings > "Open with other apps"), else the app the computer uses. PDFs open this way until a tool takes them.
+3. The person changes the choice per kind of file under "Open with". No choice shows a file inside Local Folder.
+
+Do not add a viewer, an editor or a file format's library to this page. A kind of file that needs one gets a tool, in the Applet that owns the format. The order is in `page/files-browser/open-with.ts`.
+
 ## Not in this repository yet
 
 This source does not build from this repository alone. It imports, or is built with, the following, which are not included here.
