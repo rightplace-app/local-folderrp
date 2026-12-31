@@ -30,11 +30,27 @@ export function kindOf(name: string): FileKind {
   return FILE_KINDS.find((entry) => entry.extensions.includes(extension))?.kind ?? "other";
 }
 
-const PROGRAMS = new Set(["js", "py", "php", "rb", "lua", "r", "sh", "bash"]);
+const PROGRAMS = new Set([
+  // Scripts
+  "js", "jse", "mjs", "cjs", "py", "pyw", "pyc", "php", "rb", "lua", "r", "pl", "tcl", "sh", "bash", "zsh", "fish", "csh", "ksh",
+  // macOS
+  "command", "tool", "app", "scpt", "scptd", "applescript", "workflow", "action", "terminal", "pkg", "mpkg", "prefpane", "saver",
+  "fileloc", "inetloc", "webloc", "mobileconfig",
+  // Windows
+  "exe", "com", "scr", "pif", "bat", "cmd", "ps1", "psm1", "vbs", "vbe", "wsf", "wsh", "hta", "msi", "msp", "msix", "appx", "cpl",
+  "reg", "lnk", "url", "chm", "application", "gadget", "msc", "inf", "settingcontent-ms",
+  // Linux, and every computer
+  "desktop", "run", "bin", "appimage", "deb", "rpm", "flatpakref", "jar", "jnlp",
+]);
 
-/** Whether the computer's own app for the file may run it instead of showing it. Only the person's choice opens it there. */
+/**
+ * Whether the computer's own app for the file may run or install it instead of showing it. A file without an
+ * extension may be a program; the ones known as text by their whole name (Makefile) are not.
+ */
 export function mayRun(name: string): boolean {
-  return PROGRAMS.has(extensionOf(name));
+  const plain = name.replace(/[. ]+$/, "");
+  const extension = extensionOf(plain);
+  return PROGRAMS.has(extension) || (!/.\./.test(plain) && kindOf(plain) === "other");
 }
 
 /** `tool:<Applet id>`, `app:<name>` of an app on this computer, or one of the two ways that name neither. */

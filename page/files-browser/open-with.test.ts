@@ -12,8 +12,8 @@ describe("what opens a file", () => {
   });
 
   it("knows the files a default app could run", () => {
-    expect(["a.sh", "b.PY", "c.js"].map(mayRun)).toEqual([true, true, true]);
-    expect(["a.txt", "b.json", "c.md", "d.ts"].map(mayRun)).toEqual([false, false, false, false]);
+    for (const name of ["a.sh", "b.PY", "c.js", "Install.command", "setup.exe", "x.AppImage", "tool", ".hidden", "a.bat."]) expect([name, mayRun(name)]).toEqual([name, true]);
+    for (const name of ["a.txt", "b.json", "c.md", "d.ts", "r.pdf", "movie.mp4", "notes.docx", "Makefile", ".gitignore", ".env"]) expect([name, mayRun(name)]).toEqual([name, false]);
   });
 
   it("puts the usual way first", () => {

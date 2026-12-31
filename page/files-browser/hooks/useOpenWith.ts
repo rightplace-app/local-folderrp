@@ -146,8 +146,9 @@ export function useOpenWith(ctx: AppletCtx, { resourceId, folder, say }: {
       const { [kind]: _gone, ...left } = choices;
       setChoices(left);
     }
-    if (choice.opener === "default-app" && choices[kind] !== "default-app" && mayRun(node.name)) {
-      return say(`No tool or editor here opens ${node.name}, and its default app could run it. To use that app, choose it under Open with.`);
+    // A choice for a whole kind of file is no word to run one of them: that takes the menu, for this file.
+    if (choice.opener === "default-app" && mayRun(node.name)) {
+      return say(`${node.name} was not opened: its default app could run it. To do that, right-click it and choose Open with, then Default app.`);
     }
     void openWith(node, choice.opener);
   }, [apps, choices, missing, openWith, openers, say, setChoices, tools]);
