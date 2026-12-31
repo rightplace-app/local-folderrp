@@ -256,12 +256,13 @@ fn write_binary(ctx: &Ctx, params: Value) -> R {
     folder.write_binary(&folder.relative_to(&base, &path)?, &data, true)?;
     Ok(Value::Null)
 }
-/// The counterpart of `readFileBase64`: replaces a file with the bytes of a base64 text.
+/// The counterpart of `readFileBase64`: replaces a file with the bytes of a base64 text, or with
+/// `overwrite: false` only makes a new one.
 fn write_file_base64(ctx: &Ctx, params: Value) -> R {
-    let args = pick(&params, &[("path", Kind::Str), ("basePath", Kind::Str), ("dataBase64", Kind::Str)], &[("expectedSha256", Kind::Str)])?;
+    let args = pick(&params, &[("path", Kind::Str), ("basePath", Kind::Str), ("dataBase64", Kind::Str)], &[("expectedSha256", Kind::Str), ("overwrite", Kind::Bool)])?;
     let (path, base) = path_base(&args);
     let folder = files::open(ctx, PROFILE, PREFIX)?;
-    folder.write_base64(&folder.relative_to(&base, &path)?, args["dataBase64"].as_str().unwrap_or_default(), true, expected(&args))?;
+    folder.write_base64(&folder.relative_to(&base, &path)?, args["dataBase64"].as_str().unwrap_or_default(), args.get("overwrite") != Some(&json!(false)), expected(&args))?;
     Ok(Value::Null)
 }
 fn create_file(ctx: &Ctx, params: Value) -> R {

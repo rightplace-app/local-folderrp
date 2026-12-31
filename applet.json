@@ -6,7 +6,7 @@
     "methodsEntry": "dist/methods.wasm"
   },
   "id": "@rightplace/local-folder",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "package": {
     "sdkVersion": "^0.1.0",
     "minHostVersion": "1.0.0-rc.21",
@@ -402,7 +402,7 @@
       "category": "files",
       "permission": "local_folder:write",
       "defaultEnabled": true,
-      "description": "Replace a file under the local-folder resource basePath with the bytes of a base64 text (the counterpart of readFileBase64). With expectedSha256 (of the file as you read it) a file that changed since is not overwritten.",
+      "description": "Replace a file under the local-folder resource basePath with the bytes of a base64 text (the counterpart of readFileBase64). With expectedSha256 (of the file as you read it) a file that changed since is not overwritten. With overwrite false it only makes a new file.",
       "handler": "backend",
       "paramsSchema": {
         "type": "object",
@@ -418,6 +418,10 @@
           },
           "expectedSha256": {
             "type": "string"
+          },
+          "overwrite": {
+            "type": "boolean",
+            "description": "false: only make a new file, and fail when the path is taken."
           }
         },
         "required": [

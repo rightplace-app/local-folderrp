@@ -45,6 +45,8 @@ export interface LocalFolderDataSource {
   stat(args: { path: string; basePath: string }): Promise<FileStat>;
   writeFile(args: { path: string; basePath: string; content: string }): Promise<void>;
   writeBinary(args: { path: string; basePath: string; data: Uint8Array }): Promise<void>;
+  /** With `overwrite: false` it only makes a new file. */
+  writeFileBase64(args: { path: string; basePath: string; dataBase64: string; overwrite?: boolean }): Promise<void>;
   createFile(args: { path: string; basePath: string }): Promise<void>;
   createFolder(args: { path: string; basePath: string }): Promise<void>;
   delete(args: { path: string; basePath: string }): Promise<void>;

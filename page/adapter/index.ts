@@ -16,6 +16,7 @@ export function createLocalFolderDataSource(ctx: AppletCtx): LocalFolderDataSour
     stat: "@rightplace/local-folder.stat",
     writeFile: "@rightplace/local-folder.writeFile",
     writeBinary: "@rightplace/local-folder.writeBinary",
+    writeFileBase64: "@rightplace/local-folder.writeFileBase64",
     createFile: "@rightplace/local-folder.createFile",
     createFolder: "@rightplace/local-folder.createFolder",
     delete: "@rightplace/local-folder.delete",

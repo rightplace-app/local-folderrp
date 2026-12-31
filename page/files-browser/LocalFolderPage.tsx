@@ -1,7 +1,7 @@
 // REWIRED: cp'd verbatim from apps/rightplace-core/src/pages/project/resource/ResourceLocalFolderPage.tsx.
 // Imports rewired to bundle-local sources; `invoke()` calls swapped for
 // adapter / `ctx.hooks.*`. Page now takes `{ ctx, adapter }` props.
-import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import { lazy, Suspense, useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useSetAtom, useAtom } from "jotai";
 import {
   navigatorWidthAtom,
@@ -37,6 +37,8 @@ import {
 import OpeningFiles from "./OpeningFiles.js";
 import { FILE_KINDS, kindOf, openersForFile, usualOpener } from "./open-with.js";
 import { useOpenWith } from "./hooks/useOpenWith.js";
+import { convertedText, convertImages, isConvertible } from "./convert-images.js";
+import type { ConverterItem, ConvertJob } from "../vendor/@rightplace/image-converter/index.js";
 import {
   selectedFileInfoAtom,
   pathBasename,
@@ -51,9 +53,11 @@ import {
 import type { LocalFolderDataSource } from "../adapter/index.js";
 import type { LocalFolderListingCache } from "../listing-cache.js";
 import { useFileTableScroll } from "../state/use-file-table-scroll.js";
-import {
+import { ImageDown,
   FilePlus, FolderPlus, Pencil, Trash2, Copy, Scissors, ClipboardPaste, RefreshCw, FolderOpen, ExternalLink, Star, StarOff, Upload,
 } from "lucide-react";
+
+const ConvertWindow = lazy(() => import("./ConvertWindow.js"));
 
 // ── Helpers ──
 
@@ -515,6 +519,33 @@ function LocalFolderBrowser({
     return null;
   }, [adapter, blobUrls, rootPath]);
 
+  // ── Converting images ──
+  // Asked for in the menu; the window is loaded then. The work goes on after it closed, and the page says how far it is.
+  const [converting, setConverting] = useState<ConverterItem[] | null>(null);
+  const convertBusy = useRef(false);
+  const convert = useCallback(async (jobs: ConvertJob[]) => {
+    setConverting(null);
+    convertBusy.current = true;
+    try {
+      const result = await convertImages(ctx, adapter, rootPath, jobs, (done) => {
+        setNotice(jobs.length === 1 ? `Converting ${jobs[0].name}…` : `Converting image ${done + 1} of ${jobs.length}…`);
+      });
+      setNotice(convertedText(result));
+      for (const path of new Set(jobs.map((job) => folderOf(job.id)))) reloadFolder(path);
+      if (result.made.length > 0) {
+        void Promise.resolve(ctx.sdk.activity?.log?.(
+          result.made.length === 1 ? `Converted an image: ${result.made[0]}` : `Converted ${result.made.length} images`,
+          { ...(resourceId ? { resourceId } : {}), message: result.made.slice(0, 20).join(", ") },
+        )).catch((error) => console.warn("[local-folder] activity not logged:", error));
+      }
+    } catch (error) {
+      console.error("[local-folder] the images could not be converted:", error);
+      setNotice("The images could not be converted.");
+    } finally {
+      convertBusy.current = false;
+    }
+  }, [adapter, ctx, reloadFolder, resourceId, rootPath]);
+
   // ── Files dragged in, out and around ──
   // The view's own drag moves; a drop from the desktop copies; out of the window the system takes
   // the files. The file view does the dragging, this page only moves and copies.
@@ -595,6 +626,21 @@ function LocalFolderBrowser({
           });
         }
         fileItems.push(separator);
+      }
+
+      // Every chosen item is an image: one window for all of them.
+      if (targetNodes.every((target) => target.type === "file" && isConvertible(target.name))) {
+        fileItems.push({
+          label: "Convert", icon: ImageDown,
+          onAction: () => {
+            if (convertBusy.current) return setNotice("Images are being converted. Wait until they are done.");
+            setNotice(null);
+            setConverting(targetNodes.map(({ id, name }) => {
+              const size = id === node.id ? node.size : findNodeById(data, id)?.size;
+              return { id, name, ...(typeof size === "number" ? { size } : {}) };
+            }));
+          },
+        }, separator);
       }
 
       // Favourite toggle: "Remove" only when every target is already a favourite.
@@ -857,6 +903,12 @@ function LocalFolderBrowser({
           <span className="min-w-0 flex-1 break-words">{notice}</span>
           <Button size="sm" variant="ghost" onClick={() => setNotice(null)}>Dismiss</Button>
         </div>
+      )}
+      {converting && (
+        <Suspense fallback={null}>
+          <ConvertWindow ctx={ctx} adapter={adapter} folder={rootPath} items={converting} thumbOf={(path) => blobUrls[path]}
+            onConvert={(jobs) => void convert(jobs)} onClose={() => setConverting(null)} />
+        </Suspense>
       )}
       {choosing && <OpeningFiles choices={choices} openers={openers} onChange={setChoices} onClose={() => setChoosing(false)} />}
       {!hostSidebar && (

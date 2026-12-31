@@ -1,0 +1,8 @@
+{
+  "@rightplace/image-converter": {
+    "version": "0.1.0",
+    "license": "RightPlace (same repository owner)",
+    "from": "rightplace-project packages/image-converter/src @ ad12c04d48",
+    "note": "source copied without tests; never edited here"
+  }
+}
