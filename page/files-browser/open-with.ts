@@ -30,27 +30,24 @@ export function kindOf(name: string): FileKind {
   return FILE_KINDS.find((entry) => entry.extensions.includes(extension))?.kind ?? "other";
 }
 
-const PROGRAMS = new Set([
-  // Scripts
-  "js", "jse", "mjs", "cjs", "py", "pyw", "pyc", "php", "rb", "lua", "r", "pl", "tcl", "sh", "bash", "zsh", "fish", "csh", "ksh",
-  // macOS
-  "command", "tool", "app", "scpt", "scptd", "applescript", "workflow", "action", "terminal", "pkg", "mpkg", "prefpane", "saver",
-  "fileloc", "inetloc", "webloc", "mobileconfig",
-  // Windows
-  "exe", "com", "scr", "pif", "bat", "cmd", "ps1", "psm1", "vbs", "vbe", "wsf", "wsh", "hta", "msi", "msp", "msix", "appx", "cpl",
-  "reg", "lnk", "url", "chm", "application", "gadget", "msc", "inf", "settingcontent-ms",
-  // Linux, and every computer
-  "desktop", "run", "bin", "appimage", "deb", "rpm", "flatpakref", "jar", "jnlp",
+/** Files the computer's own app shows and does not run. Everything not named here may be a program. */
+const SHOWN = new Set([
+  "pdf", "png", "jpg", "jpeg", "webp", "gif", "bmp", "ico", "svg", "avif", "heic", "heif", "tif", "tiff", "raw", "dng", "cr2", "nef", "arw",
+  "txt", "md", "markdown", "html", "htm", "json", "css", "scss", "ts", "tsx", "jsx", "rs", "go", "java", "c", "cpp", "h", "hpp", "swift",
+  "kt", "sql", "yaml", "yml", "xml", "toml", "ini", "cfg", "conf", "csv", "tsv", "log", "env", "gitignore", "dockerignore", "cmake", "gradle",
+  "rtf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "pages", "numbers", "key", "epub", "ics", "vcf", "eml",
+  "mp3", "wav", "m4a", "aac", "flac", "ogg", "opus", "aif", "aiff", "mid", "midi", "mp4", "mov", "m4v", "webm", "mkv", "avi", "mpg", "mpeg", "srt", "vtt",
+  "psd", "ai", "eps", "indd", "sketch", "fig", "xd", "afphoto", "afdesign", "afpub", "blend", "obj", "stl", "glb", "gltf", "step", "dwg", "dxf",
+  "ttf", "otf", "woff", "woff2", "zip", "gz", "tgz", "tar", "bz2", "xz", "7z", "rar",
 ]);
+const TEXTS_BY_NAME = new Set(["makefile", "dockerfile", "license", "readme", "changelog"]);
 
-/**
- * Whether the computer's own app for the file may run or install it instead of showing it. A file without an
- * extension may be a program; the ones known as text by their whole name (Makefile) are not.
- */
+/** Whether the computer's own app for the file may run or install it instead of showing it. */
 export function mayRun(name: string): boolean {
-  const plain = name.replace(/[. ]+$/, "");
-  const extension = extensionOf(plain);
-  return PROGRAMS.has(extension) || (!/.\./.test(plain) && kindOf(plain) === "other");
+  const plain = name.replace(/[. ]+$/, "").toLowerCase();
+  const dot = plain.lastIndexOf(".");
+  // Without a dot the name says nothing: a file named "pdf" or "go" may be a program.
+  return dot < 0 ? !TEXTS_BY_NAME.has(plain) : !SHOWN.has(plain.slice(dot + 1));
 }
 
 /** `tool:<Applet id>`, `app:<name>` of an app on this computer, or one of the two ways that name neither. */

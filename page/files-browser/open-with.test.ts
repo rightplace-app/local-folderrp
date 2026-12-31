@@ -11,9 +11,11 @@ describe("what opens a file", () => {
       .toEqual(["markdown", "web", "code", "picture", "pdf", "other", "code"]);
   });
 
-  it("knows the files a default app could run", () => {
-    for (const name of ["a.sh", "b.PY", "c.js", "Install.command", "setup.exe", "x.AppImage", "tool", ".hidden", "a.bat."]) expect([name, mayRun(name)]).toEqual([name, true]);
-    for (const name of ["a.txt", "b.json", "c.md", "d.ts", "r.pdf", "movie.mp4", "notes.docx", "Makefile", ".gitignore", ".env"]) expect([name, mayRun(name)]).toEqual([name, false]);
+  it("lets the default app have only the files known to be shown there", () => {
+    const runs = ["a.sh", "b.PY", "c.js", "Install.command", "setup.exe", "x.AppImage", "a.bat.", "new.kind", "log.1", "tool", "pdf", "go", "txt", ".hidden"];
+    const shown = ["a.txt", "b.JSON", "c.md", "d.ts", "r.pdf", "movie.mp4", "notes.docx", "a.b.zip", "Makefile", ".gitignore", ".env"];
+    expect(runs.filter((name) => !mayRun(name))).toEqual([]);
+    expect(shown.filter(mayRun)).toEqual([]);
   });
 
   it("puts the usual way first", () => {
