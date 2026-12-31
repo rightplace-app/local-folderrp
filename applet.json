@@ -53,6 +53,135 @@
     "places:write",
     "projects:read"
   ],
+  "uses": [
+    {
+      "utility": "rightplace.image-convert@1",
+      "contract": {
+        "input": {
+          "type": "object",
+          "required": [
+            "items"
+          ],
+          "properties": {
+            "items": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "name"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "maxLength": 2048
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  "size": {
+                    "type": "number"
+                  }
+                }
+              }
+            },
+            "itemType": {
+              "type": "string"
+            },
+            "thumbs": {
+              "type": "boolean"
+            },
+            "places": {
+              "type": "object",
+              "required": [
+                "label",
+                "options"
+              ],
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "label"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "output": {
+          "type": "object",
+          "required": [
+            "saved",
+            "failed"
+          ],
+          "properties": {
+            "saved": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "from",
+                  "name"
+                ],
+                "properties": {
+                  "from": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "failed": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "from",
+                  "name",
+                  "reason"
+                ],
+                "properties": {
+                  "from": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "writes": [
+          "image/webp",
+          "image/jpeg",
+          "image/png"
+        ]
+      }
+    }
+  ],
   "categories": [
     {
       "id": "files",

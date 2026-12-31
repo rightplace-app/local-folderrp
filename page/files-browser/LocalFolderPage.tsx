@@ -37,7 +37,9 @@ import {
 import OpeningFiles from "./OpeningFiles.js";
 import { FILE_KINDS, kindOf, openersForFile, usualOpener } from "./open-with.js";
 import { useOpenWith } from "./hooks/useOpenWith.js";
-import { convertedText, convertImages, isConvertible } from "./convert-images.js";
+import { convertedText, convertImages, isConvertible, type Converted } from "./convert-images.js";
+import { convertWithUtility, IMAGE_CONVERTER_TYPE, type Picture } from "./utility-convert.js";
+import type { UtilityOption } from "@rightplace/applet-sdk/v2";
 import type { ConverterItem, ConvertJob } from "../vendor/@rightplace/image-converter/index.js";
 import {
   selectedFileInfoAtom,
@@ -523,6 +525,25 @@ function LocalFolderBrowser({
   // Asked for in the menu; the window is loaded then. The work goes on after it closed, and the page says how far it is.
   const [converting, setConverting] = useState<ConverterItem[] | null>(null);
   const convertBusy = useRef(false);
+  // The installed image converters; none on a RightPlace without utility types, which keeps this page's own window.
+  const [converters, setConverters] = useState<UtilityOption[]>([]);
+  useEffect(() => {
+    let live = true;
+    void Promise.resolve(ctx.sdk.utility?.list?.(IMAGE_CONVERTER_TYPE)).then((found) => { if (live && found) setConverters(found); });
+    return () => { live = false; };
+  }, [ctx]);
+
+  /** Says what became of the images, shows the new files and logs them. */
+  const converted = useCallback((result: Converted, paths: string[]) => {
+    setNotice(convertedText(result));
+    for (const path of new Set(paths.map((one) => folderOf(one)))) reloadFolder(path);
+    if (result.made.length === 0) return;
+    void Promise.resolve(ctx.sdk.activity?.log?.(
+      result.made.length === 1 ? `Converted an image: ${result.made[0]}` : `Converted ${result.made.length} images`,
+      { ...(resourceId ? { resourceId } : {}), message: result.made.slice(0, 20).join(", ") },
+    )).catch((error) => console.warn("[local-folder] activity not logged:", error));
+  }, [ctx, reloadFolder, resourceId]);
+
   const convert = useCallback(async (jobs: ConvertJob[]) => {
     setConverting(null);
     convertBusy.current = true;
@@ -530,21 +551,24 @@ function LocalFolderBrowser({
       const result = await convertImages(ctx, adapter, rootPath, jobs, (done) => {
         setNotice(jobs.length === 1 ? `Converting ${jobs[0].name}…` : `Converting image ${done + 1} of ${jobs.length}…`);
       });
-      setNotice(convertedText(result));
-      for (const path of new Set(jobs.map((job) => folderOf(job.id)))) reloadFolder(path);
-      if (result.made.length > 0) {
-        void Promise.resolve(ctx.sdk.activity?.log?.(
-          result.made.length === 1 ? `Converted an image: ${result.made[0]}` : `Converted ${result.made.length} images`,
-          { ...(resourceId ? { resourceId } : {}), message: result.made.slice(0, 20).join(", ") },
-        )).catch((error) => console.warn("[local-folder] activity not logged:", error));
-      }
+      converted(result, jobs.map((job) => job.id));
     } catch (error) {
       console.error("[local-folder] the images could not be converted:", error);
       setNotice("The images could not be converted.");
     } finally {
       convertBusy.current = false;
     }
-  }, [adapter, ctx, reloadFolder, resourceId, rootPath]);
+  }, [adapter, converted, ctx, rootPath]);
+
+  const convertIn = useCallback(async (applet: string, pictures: Picture[]) => {
+    try {
+      const result = await convertWithUtility(ctx, adapter, rootPath, applet, pictures, (path) => blobUrls[path]);
+      if (result.made.length > 0 || result.failed.length > 0) converted(result, pictures.map((one) => one.path));
+    } catch (error) {
+      console.error("[local-folder] the converter could not be opened:", error);
+      setNotice(error instanceof Error ? error.message : "The images could not be converted.");
+    }
+  }, [adapter, blobUrls, converted, ctx, rootPath]);
 
   // ── Files dragged in, out and around ──
   // The view's own drag moves; a drop from the desktop copies; out of the window the system takes
@@ -630,15 +654,28 @@ function LocalFolderBrowser({
 
       // Every chosen item is an image: one window for all of them.
       if (targetNodes.every((target) => target.type === "file" && isConvertible(target.name))) {
-        fileItems.push({
+        const pictures = targetNodes.map(({ id, name }) => {
+          const size = id === node.id ? node.size : findNodeById(data, id)?.size;
+          return { id, name, ...(typeof size === "number" ? { size } : {}) };
+        });
+        const inUtility = (applet: string) => {
+          setNotice(null);
+          void convertIn(applet, pictures.map(({ id, ...rest }) => ({ path: id, ...rest })));
+        };
+        fileItems.push(converters.length > 1 ? {
+          label: "Convert", icon: ImageDown, onAction: () => {},
+          children: converters.map((one): ContextMenuItem => ({
+            label: one.name,
+            ...(one.standingLine ? { shortcut: one.standingLine } : {}),
+            onAction: () => inUtility(one.applet),
+          })),
+        } : {
           label: "Convert", icon: ImageDown,
           onAction: () => {
+            if (converters.length === 1) return inUtility(converters[0].applet);
             if (convertBusy.current) return setNotice("Images are being converted. Wait until they are done.");
             setNotice(null);
-            setConverting(targetNodes.map(({ id, name }) => {
-              const size = id === node.id ? node.size : findNodeById(data, id)?.size;
-              return { id, name, ...(typeof size === "number" ? { size } : {}) };
-            }));
+            setConverting(pictures);
           },
         }, separator);
       }
@@ -738,7 +775,7 @@ function LocalFolderBrowser({
       return buildPaneMenu(dismiss, fileItems);
     },
     [loadChildren, reloadFolder, buildPaneMenu, dismiss, rootPath, tableSelected, data,
-     refreshParent, copy, cut, paste, canPaste, pasteLabel, isFavourite, addFavourites, removeFavourites, confirm, choices, openers, openWith, handleDoubleClick, ctx],
+     refreshParent, copy, cut, paste, canPaste, pasteLabel, isFavourite, addFavourites, removeFavourites, confirm, choices, openers, openWith, handleDoubleClick, ctx, converters, convertIn],
   );
 
   const handleContextMenu = useCallback((node: FileNode, e: React.MouseEvent) => {
