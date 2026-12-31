@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { kindOf, openersFor, openersForFile, usualOpener } from "./open-with.js";
+import { kindOf, mayRun, openersFor, openersForFile, usualOpener } from "./open-with.js";
 
 const docs = { appletId: "@rightplace/docs", label: "Docs" };
 const other = { appletId: "@acme/notes", label: "Acme Notes" };
@@ -9,6 +9,11 @@ describe("what opens a file", () => {
   it("knows the kind by the name", () => {
     expect(["a.MD", "page.html", "x.rs", "logo.PNG", "r.pdf", "movie.mp4", "Makefile"].map(kindOf))
       .toEqual(["markdown", "web", "code", "picture", "pdf", "other", "code"]);
+  });
+
+  it("knows the files a default app could run", () => {
+    expect(["a.sh", "b.PY", "c.js"].map(mayRun)).toEqual([true, true, true]);
+    expect(["a.txt", "b.json", "c.md", "d.ts"].map(mayRun)).toEqual([false, false, false, false]);
   });
 
   it("puts the usual way first", () => {

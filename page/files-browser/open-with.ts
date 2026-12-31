@@ -30,6 +30,13 @@ export function kindOf(name: string): FileKind {
   return FILE_KINDS.find((entry) => entry.extensions.includes(extension))?.kind ?? "other";
 }
 
+const PROGRAMS = new Set(["js", "py", "php", "rb", "lua", "r", "sh", "bash"]);
+
+/** Whether the computer's own app for the file may run it instead of showing it. Only the person's choice opens it there. */
+export function mayRun(name: string): boolean {
+  return PROGRAMS.has(extensionOf(name));
+}
+
 /** `tool:<Applet id>`, `app:<name>` of an app on this computer, or one of the two ways that name neither. */
 export type Opener = "code" | "default-app" | `tool:${string}` | `app:${string}`;
 

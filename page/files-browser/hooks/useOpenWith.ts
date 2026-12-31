@@ -5,7 +5,7 @@ import { useStatefulId } from "@rightplace/ui";
 
 import { buildCodeAppletTabPath, findCodeEditorTarget } from "../code-editor-target.js";
 import {
-  CODE_APPLET, FILE_KINDS, fileSeed, kindOf, openersFor, openersForFile, usualOpener,
+  CODE_APPLET, FILE_KINDS, fileSeed, kindOf, mayRun, openersFor, openersForFile, usualOpener,
   type FileKind, type FileTool, type Opener, type OpenerChoice, type OpenWithChoices, type SystemApp,
 } from "../open-with.js";
 
@@ -125,10 +125,11 @@ export function useOpenWith(ctx: AppletCtx, { resourceId, folder, say }: {
       setMissing((now) => [...new Set([...now, appletId])]);
       const ways = openers[kindOf(node.name)];
       const now = [...tried, opener];
-      const next = openersForFile(node.id, ways).find((entry) => !now.includes(entry.opener));
+      const next = openersForFile(node.id, ways)
+        .find((entry) => !now.includes(entry.opener) && !(entry.opener === "default-app" && mayRun(node.name)));
       const label = ways.find((entry) => entry.opener === opener)?.label ?? "The tool";
       // Said after a double-click too: the file opens where the person did not expect it.
-      say(`${label} cannot open files here.${next ? ` ${node.name} opens with ${next.label}.` : ""}`);
+      say(`${label} cannot open files here.${next ? ` ${node.name} opens with ${next.label}.` : ` ${node.name} was not opened.`}`);
       if (next) await openWith(node, next.opener, now);
     }
   }, [ctx, openInDefaultApp, openTool, openers, say]);
@@ -144,6 +145,9 @@ export function useOpenWith(ctx: AppletCtx, { resourceId, folder, say }: {
       say(`What you chose for these files is not on this computer any more. They open with ${choice.label} now.`);
       const { [kind]: _gone, ...left } = choices;
       setChoices(left);
+    }
+    if (choice.opener === "default-app" && choices[kind] !== "default-app" && mayRun(node.name)) {
+      return say(`No tool or editor here opens ${node.name}, and its default app could run it. To use that app, choose it under Open with.`);
     }
     void openWith(node, choice.opener);
   }, [apps, choices, missing, openWith, openers, say, setChoices, tools]);
