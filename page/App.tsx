@@ -29,12 +29,15 @@ interface Props {
 // `defineAppletState` slot. The page consumes atoms via plain jotai
 // hooks (resolves to the scoped store via the wrapping Provider).
 export default function App(props: Props) {
-  // As a project tool there is no Resource: the tool opens the project folder's.
-  if ((props.ctx.openedAs ?? appletOpenedAs(props.ctx.resourceId)) === "tool") return <ProjectFolderTool ctx={props.ctx} />;
-  return <ResourceFolder {...props} />;
+  // As a project tool there is no Resource: the person opens a folder for this tab.
+  if ((props.ctx.openedAs ?? appletOpenedAs(props.ctx.resourceId)) === "tool") {
+    return <ProjectFolderTool ctx={props.ctx} browse={(folder, cache) => <FolderView key={folder} ctx={props.ctx} listingCache={cache} folder={folder} />} />;
+  }
+  return <FolderView {...props} />;
 }
 
-function ResourceFolder({ ctx, listingCache }: Props) {
+/** `folder`: the one open in a tool tab. Without it, the Resource's. */
+function FolderView({ ctx, listingCache, folder }: Props & { folder?: string }) {
   const adapter = useMemo(() => createLocalFolderDataSource(ctx), [ctx]);
   const cache = useMemo(() => listingCache ?? new LocalFolderListingCache(), [listingCache]);
   const sessionId = ctx.resourceId ?? "local-folder";
@@ -44,7 +47,7 @@ function ResourceFolder({ ctx, listingCache }: Props) {
   );
   return (
     <state.Provider>
-      <LocalFolderPage ctx={ctx} adapter={adapter} hydrated={hydrated} listingCache={cache} />
+      <LocalFolderPage ctx={ctx} adapter={adapter} hydrated={hydrated} listingCache={cache} folder={folder} />
     </state.Provider>
   );
 }

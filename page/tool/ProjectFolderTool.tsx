@@ -1,58 +1,45 @@
-// The "File & Media Explorer" tool: the project folder's Local Folder. A tool has no Resource, so the
-// tool tab becomes that Resource's tab; without one, the person chooses the folder once in the
-// "Save as resource" window.
+// The "File & Media Explorer" tool. A tool has no Resource: the folder a person chooses or drops here is
+// open in this tab only, and nothing is added to the project. Where the project has a Local Folder of its
+// own folder, the tab becomes that one.
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { AppletCtx } from "@rightplace/applet-sdk/v2";
-import { Button } from "@rightplace/ui";
-import { FolderOpen } from "lucide-react";
 
-import { findProjectFolder, type ToolProject } from "./project-folder.js";
+import { LocalFolderListingCache } from "../listing-cache.js";
+import { ChooseFolder, useToolFolder } from "./ChooseFolder.js";
+import { findProjectFolder } from "./project-folder.js";
 
-export default function ProjectFolderTool({ ctx }: { ctx: AppletCtx }) {
-  const [project, setProject] = useState<ToolProject | null>(null);
-  const [error, setError] = useState<string | null>(null);
+export default function ProjectFolderTool({ ctx, browse }: {
+  ctx: AppletCtx;
+  browse(folder: string, cache: LocalFolderListingCache): React.ReactNode;
+}) {
+  const { folder, error, choose } = useToolFolder(ctx, "folder-root");
+  const [cache] = useState(() => new LocalFolderListingCache());
+  const [looked, setLooked] = useState(false);
+  const none = folder === null;
 
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      const found = await findProjectFolder(ctx);
-      setProject(found);
-      if (found.resourceId) {
-        await ctx.sdk.workspaces?.openResource?.({ resourceId: found.resourceId, replaceTool: true });
-      }
-    } catch (failed) {
-      setError(failed instanceof Error ? failed.message : String(failed));
-    }
-  }, [ctx]);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    if (!none || looked) return;
+    let live = true;
+    void findProjectFolder(ctx)
+      .then(async ({ resourceId }) => {
+        if (!live || !resourceId) return false;
+        await ctx.sdk.workspaces?.openResource?.({ resourceId, replaceTool: true });
+        return true;
+      })
+      // The project cannot be read: the person still chooses a folder.
+      .catch((failed) => { console.warn("[local-folder] the project's own folder:", failed); return false; })
+      .then((opened) => { if (live && !opened) setLooked(true); });
+    return () => { live = false; };
+  }, [ctx, looked, none]);
 
-  const choose = () => {
-    setError(null);
-    ctx.sdk.workspaces?.saveAsResource?.().catch((failed) => setError(failed instanceof Error ? failed.message : String(failed)));
-  };
+  useEffect(() => {
+    if (folder) void (ctx.sdk as { workspaces?: { updateTab?: (patch: { title: string }) => unknown } }).workspaces?.updateTab?.({ title: folder.name });
+  }, [ctx, folder]);
 
+  if (folder) return <>{browse(folder.path, cache)}</>;
+  if (!none || !looked) return <p className="comp-local-folder-tool__wait p-4 opacity-70">Opening…</p>;
   return (
-    <div className="comp-local-folder-tool flex h-full w-full flex-col items-center justify-center gap-3 bg-background p-6 text-center">
-      {!project && !error && <p className="comp-local-folder-tool__wait opacity-70">Opening the project folder…</p>}
-      {project && !project.resourceId && (
-        <>
-          <FolderOpen className="comp-local-folder-tool__icon size-8 opacity-70" aria-hidden />
-          <h2 className="comp-local-folder-tool__title text-lg font-medium">Open the folder of {project.name}</h2>
-          <p className="comp-local-folder-tool__path max-w-full break-all opacity-70">{project.folderPath}</p>
-          <p className="comp-local-folder-tool__note max-w-md opacity-70">
-            Choose this folder once. It is added to the project as a Local Folder, and this tool opens it from then on.
-          </p>
-          <Button className="comp-local-folder-tool__choose" onClick={choose}>Choose folder</Button>
-        </>
-      )}
-      {project?.resourceId && !error && <p className="comp-local-folder-tool__wait opacity-70">Opening {project.name}…</p>}
-      {error && (
-        <>
-          <p role="alert" className="comp-local-folder-tool__error text-destructive">{error}</p>
-          <Button variant="outline" className="comp-local-folder-tool__retry" onClick={() => void load()}>Try again</Button>
-        </>
-      )}
-    </div>
+    <ChooseFolder ctx={ctx} title="Open a folder" note="Choose a folder on this computer, or drop one here. It opens in this tab only and is not added to the project." error={error} onChoose={choose} />
   );
 }

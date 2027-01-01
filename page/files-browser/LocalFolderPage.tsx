@@ -102,9 +102,17 @@ interface ResourceLocalFolderPageProps {
    *  resolves. The active-folder restore effect gates on this so it
    *  reads the persisted `activeFolderIdAtom` value, not the default. */
   hydrated?: boolean;
+  /** The folder open in a tool tab, which has no Resource. */
+  folder?: string;
 }
 
+const NO_CONFIG: Record<string, unknown> = {};
+
 export default function ResourceLocalFolderPage(props: ResourceLocalFolderPageProps) {
+  return props.folder === undefined ? <ResourceFolder {...props} /> : <LocalFolderBrowser {...props} config={NO_CONFIG} rootPath={props.folder} />;
+}
+
+function ResourceFolder(props: ResourceLocalFolderPageProps) {
   const { resourceId } = useTabParams(props.ctx);
   const { resource } = useResource(props.ctx, resourceId);
   const config = useMemo(() => {
@@ -126,6 +134,7 @@ function LocalFolderBrowser({
   hydrated = true,
   config,
   rootPath,
+  folder: toolFolder,
 }: ResourceLocalFolderPageProps & { config: Record<string, unknown>; rootPath: string }) {
   const { resourceId } = useTabParams(ctx);
 
@@ -164,7 +173,8 @@ function LocalFolderBrowser({
 
   const persistFavourites = useCallback(async (newFavs: FavouriteItem[]) => {
     setFavourites(newFavs);
-    if (!resourceId) return;
+    // A tool tab has no Resource to keep them in: they last as long as the page.
+    if (!resourceId || toolFolder !== undefined) return;
     try {
       const newConfig = { ...config, favourites: newFavs };
       await adapter.updateResource({
@@ -174,7 +184,7 @@ function LocalFolderBrowser({
     } catch (err) {
       console.error("Failed to persist favourites:", err);
     }
-  }, [resourceId, config, adapter]);
+  }, [resourceId, config, adapter, toolFolder]);
 
   const addFavourites = useCallback((nodes: FavouriteItem[]) => {
     const added = nodes.filter((n, i) =>
@@ -540,9 +550,9 @@ function LocalFolderBrowser({
     if (result.made.length === 0) return;
     void Promise.resolve(ctx.sdk.activity?.log?.(
       result.made.length === 1 ? `Converted an image: ${result.made[0]}` : `Converted ${result.made.length} images`,
-      { ...(resourceId ? { resourceId } : {}), message: result.made.slice(0, 20).join(", ") },
+      { ...(resourceId && toolFolder === undefined ? { resourceId } : {}), message: result.made.slice(0, 20).join(", ") },
     )).catch((error) => console.warn("[local-folder] activity not logged:", error));
-  }, [ctx, reloadFolder, resourceId]);
+  }, [ctx, reloadFolder, resourceId, toolFolder]);
 
   const convert = useCallback(async (jobs: ConvertJob[]) => {
     setConverting(null);
