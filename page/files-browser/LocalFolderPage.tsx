@@ -18,6 +18,7 @@ import { useSidebarHost } from "@rightplace/applet-sdk/v2";
 import { useConfirm, ContextMenu, Button } from "@rightplace/ui";
 import type { ContextMenuState, ContextMenuItem } from "@rightplace/ui";
 import * as fileNavigator from "@rightplace/file-navigator";
+import { afterReading, type UnreadFolders } from "./unread-folder.js";
 import { useAsyncTree, useAsyncSearch, FileNavigator, findNodeById, FileTable } from "@rightplace/file-navigator";
 import type { FileNode, FileTableViewMode, FileTableFooterInfo, FavouriteItem, AsyncFileSource } from "@rightplace/file-navigator";
 import {
@@ -226,21 +227,27 @@ function LocalFolderBrowser({
   // Bumped when a background re-read finds a change, so the tree source is rebuilt from the
   // refreshed listings.
   const [listingVersion, setListingVersion] = useState(0);
+  // Folders whose last listing failed, with what to say about each.
+  const [unread, setUnread] = useState<UnreadFolders>({});
   // Async tree source
   const { source, initialData } = useMemo(() => {
+    const noted = <T,>(path: string, reading: Promise<T>): Promise<T> => reading.then(
+      (value) => { setUnread((now) => afterReading(now, path)); return value; },
+      (failed: unknown) => { setUnread((now) => afterReading(now, path, { failed })); throw failed; },
+    );
     const fs = createBundleFsSource(adapter as unknown as FsAdapter, rootPath);
     const cachedRoots = listingCache.peek(rootPath, rootPath);
     const restored = cachedRoots && listingCache.withCachedChildren(rootPath, rootPath, cachedRoots);
     const source: AsyncFileSource = {
       async fetchRoots(options) {
         if (options?.foldersOnly) return fs.fetchRoots(options);
-        const roots = await listingCache.read(rootPath, rootPath, () => fs.fetchRoots(options));
+        const roots = await noted(rootPath, listingCache.read(rootPath, rootPath, () => fs.fetchRoots(options)));
         if (restored && roots === cachedRoots) return restored;
         return listingCache.withCachedChildren(rootPath, rootPath, roots);
       },
       async fetchChildren(path, options) {
         if (options?.foldersOnly) return fs.fetchChildren(path, options);
-        const children = await listingCache.read(rootPath, path, () => fs.fetchChildren(path, options));
+        const children = await noted(path, listingCache.read(rootPath, path, () => fs.fetchChildren(path, options)));
         return listingCache.withCachedChildren(rootPath, path, children);
       },
     };
@@ -264,6 +271,9 @@ function LocalFolderBrowser({
     hydrated && !rootsLoading && (activeFolder?.id ?? null) === activeFolderId
       && (!activeFolder || activeFolder.children !== undefined),
   );
+  // Only where nothing else can be shown: entries read before stay in view.
+  const shownFolder = activeFolder?.id ?? rootPath;
+  const unreadText = (activeFolder ? activeFolder.children : data)?.length ? undefined : unread[shownFolder];
   const [footerInfo, setFooterInfo] = useState<FileTableFooterInfo | null>(null);
   const setSelectedFileInfoAtom = useSetAtom(selectedFileInfoAtom);
   // The Files panel is another frame: the selection goes to it on the `selection` topic.
@@ -924,6 +934,7 @@ function LocalFolderBrowser({
   // Counts, selection and search state go to the global footer (ctx.sdk.workspaces.setFooter).
   // The table's own footer stays only in grid view, where it carries the thumbnail size slider.
   useEffect(() => {
+    if (unreadText) { ctx.sdk.workspaces?.setFooter?.(null)?.catch(() => {}); return; }
     if (!footerInfo) return;
     const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
     const parts: string[] = [];
@@ -934,7 +945,7 @@ function LocalFolderBrowser({
     if (searching) items.push({ text: "Searching…", tone: "muted" });
     else if (footerInfo.isFiltered) items.push({ text: `${footerInfo.filteredCount} shown`, tone: "muted" });
     ctx.sdk.workspaces?.setFooter?.({ items })?.catch(() => {});
-  }, [ctx, footerInfo, searching]);
+  }, [ctx, footerInfo, searching, unreadText]);
   useEffect(() => () => { ctx.sdk.workspaces?.setFooter?.(null)?.catch(() => {}); }, [ctx]);
 
   return (
@@ -1006,7 +1017,12 @@ function LocalFolderBrowser({
           onRenameCancel={() => setRenamingId(null)}
         />
       )}
-      <FileTable
+      {unreadText ? (
+        <div role="alert" className="comp-local-folder-page__unread flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+          <p className="comp-local-folder-page__unread-text max-w-md break-words">{unreadText}</p>
+          <Button className="comp-local-folder-page__unread-retry" disabled={loadingIds.has(shownFolder)} onClick={() => void reloadFolder(shownFolder)}>Try again</Button>
+        </div>
+      ) : <FileTable
         node={activeFolder}
         rootData={data}
         onSearch={searchFolder}
@@ -1087,7 +1103,7 @@ function LocalFolderBrowser({
         renamingId={renamingId}
         onRename={handleRename}
         onRenameCancel={() => setRenamingId(null)}
-      />
+      />}
       {ctxMenu && <ContextMenu state={ctxMenu} onClose={dismiss} />}
     </div>
   );
