@@ -1,6 +1,6 @@
 # Move, Rename, Copy, and Delete Files
 
-Reorganise a folder resource: rename via `@rightplace/local-folder.rename`, copy a batch via `@rightplace/local-folder.copyFiles`, move a batch via `@rightplace/local-folder.moveFiles`, and remove via `@rightplace/local-folder.delete`. Read-first; never deletes without explicit user approval, never overwrites a destination silently.
+Reorganise a folder resource: rename via `@rightplace/local-folder.rename`, copy a batch via `@rightplace/local-folder.copyFiles`, move a batch via `@rightplace/local-folder.moveFiles`, and remove via `@rightplace/local-folder.trash` or, for good, `@rightplace/local-folder.delete`. Read-first; never deletes without explicit user approval, never overwrites a destination silently.
 
 ## When to use this skill
 
@@ -39,9 +39,9 @@ Reorganise a folder resource: rename via `@rightplace/local-folder.rename`, copy
 
 1. **Resolve `path`.**
 
-2. **Confirm.** "Delete `<path>`? This is irreversible." Explicit yes only. For directories, surface the entry count first (via `@rightplace/local-folder.listEntries`) so the user knows the blast radius.
+2. **Put it in the system Trash** with `@rightplace/local-folder.trash` (`{ path, basePath }`), unless the user asked to delete it for good.
 
-3. **Call `@rightplace/local-folder.delete`** with `{ path, basePath }`. Recursive for directories.
+3. **Delete for good** only on the user's explicit words, with `@rightplace/local-folder.delete` (`{ path, basePath }`, recursive for directories). RightPlace shows the user everything that goes and asks each time. The call answers `approval_required` and nothing is deleted yet; after their yes RightPlace runs it itself. Do not repeat the call, and never delete another way. A folder with more than 100 entries is refused: use the Trash.
 
 4. **Notify viewers.**
 
@@ -49,7 +49,7 @@ Reorganise a folder resource: rename via `@rightplace/local-folder.rename`, copy
 
 - Every path stays within `basePath`. Trying to move/copy across folder-resource boundaries is rejected.
 - `@rightplace/local-folder.copyFiles` / `@rightplace/local-folder.moveFiles` overwrite same-named entries at the destination without prompting at the host level — the prompt MUST come from this skill, before the call.
-- `@rightplace/local-folder.delete` is recursive on directories. Always summarise the contents before confirming.
+- `@rightplace/local-folder.delete` and `@rightplace/local-folder.trash` take a directory with all that is in it.
 - `@rightplace/local-folder.rename` does not work cross-volume on every OS. If the host rejects a rename across mount points, fall back to copy + delete and warn the user about the loss of atomicity.
 - After any write, emit `@rightplace/local-folder.resourceContentChanged` so file-tree panels in other tabs refresh. Without it the UI shows stale state.
 - Don't auto-delete entries flagged by `@rightplace/local-folder.gitIgnoredPaths` without user approval — a `.env` or build artefact may be ignored on purpose.

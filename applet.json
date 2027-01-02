@@ -629,8 +629,9 @@
       "name": "@rightplace/local-folder.delete",
       "category": "files",
       "permission": "local_folder:delete",
+      "approval": "ask",
       "defaultEnabled": false,
-      "description": "Delete a file or folder under the local-folder resource basePath.",
+      "description": "Delete a file or folder under the local-folder resource basePath for good. RightPlace asks the person each time an agent calls it. To keep it recoverable use `trash`.",
       "handler": "backend",
       "paramsSchema": {
         "type": "object",
@@ -652,6 +653,47 @@
       "tags": [
         "kind:action",
         "safety:destructive"
+      ]
+    },
+    {
+      "name": "@rightplace/local-folder.checkApproval",
+      "category": "files",
+      "permission": "local_folder:read",
+      "approval": "check",
+      "defaultEnabled": true,
+      "description": "What a call of delete would delete, for RightPlace to ask the person about.",
+      "handler": "backend",
+      "paramsSchema": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "minLength": 1
+          },
+          "params": {
+            "type": "object",
+            "properties": {},
+            "required": [],
+            "additionalProperties": true
+          },
+          "caller": {
+            "type": "object",
+            "properties": {},
+            "required": [],
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "method",
+          "params",
+          "caller"
+        ],
+        "additionalProperties": true
+      },
+      "returnsSchema": {},
+      "tags": [
+        "kind:getter",
+        "safety:read-only"
       ]
     },
     {
@@ -1001,6 +1043,9 @@
           "method": "@rightplace/local-folder.moveFiles"
         },
         {
+          "method": "@rightplace/local-folder.trash"
+        },
+        {
           "method": "@rightplace/local-folder.delete"
         },
         {
@@ -1060,6 +1105,7 @@
       "@rightplace/local-folder.createFile",
       "@rightplace/local-folder.createFolder",
       "@rightplace/local-folder.delete",
+      "@rightplace/local-folder.checkApproval",
       "@rightplace/local-folder.trash",
       "@rightplace/local-folder.rename",
       "@rightplace/local-folder.copyFiles",
@@ -1079,6 +1125,7 @@
       "@rightplace/local-folder.createFile",
       "@rightplace/local-folder.createFolder",
       "@rightplace/local-folder.delete",
+      "@rightplace/local-folder.checkApproval",
       "@rightplace/local-folder.trash",
       "@rightplace/local-folder.rename",
       "@rightplace/local-folder.copyFiles",

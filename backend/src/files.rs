@@ -127,17 +127,24 @@ impl Folder<'_> {
         self.call("delete", json!({ "path": path, "options": { "directory": false } }))?;
         Ok(())
     }
+    /// The root grant of this folder's profile, for the `localFs.resourceRoot.*` operations.
+    fn grant(&self) -> R {
+        if let Some(grant) = self.handle.get("rootGrantId").filter(|g| truthy(g)) {
+            return Ok(grant.clone());
+        }
+        let opened = self.ctx.op("localFs.openResourceRoot", json!({ "profileId": self.handle["profileId"] }))?;
+        opened.get("rootGrantId").cloned().ok_or_else(|| MethodError::new(format!("{}_root_unavailable", self.prefix)))
+    }
+    /// Every entry directly in `dir`, also what [`Folder::list`] leaves out (`.git`, `node_modules`, `dist`).
+    /// Only links are missing.
+    fn list_all(&self, dir: &str) -> Result<Vec<Value>, MethodError> {
+        let listed = self.ctx.op("localFs.resourceRoot.listEntries", json!({ "rootGrantId": self.grant()?, "path": dir, "options": {} }))?;
+        listed.as_array().cloned().ok_or_else(|| MethodError::new(format!("{}_list_unreadable", self.prefix)))
+    }
     /// Move to the system Trash (`localFs.resourceRoot.trash`) through the root grant of this
     /// folder's profile, as the Docs Applet does. Never falls back to a permanent delete.
     pub fn trash(&self, path: &str) -> Result<(), MethodError> {
-        let grant = match self.handle.get("rootGrantId").filter(|g| truthy(g)) {
-            Some(grant) => grant.clone(),
-            None => {
-                let opened = self.ctx.op("localFs.openResourceRoot", json!({ "profileId": self.handle["profileId"] }))?;
-                opened.get("rootGrantId").cloned().ok_or_else(|| MethodError::new(format!("{}_root_unavailable", self.prefix)))?
-            }
-        };
-        self.ctx.op("localFs.resourceRoot.trash", json!({ "rootGrantId": grant, "path": path }))?;
+        self.ctx.op("localFs.resourceRoot.trash", json!({ "rootGrantId": self.grant()?, "path": path }))?;
         Ok(())
     }
     pub fn rename(&self, from: &str, to: &str) -> Result<(), MethodError> {
@@ -164,6 +171,59 @@ fn with_expected(mut params: Value, expected: Option<&str>) -> Value {
         params["expectedSha256"] = json!(sha256);
     }
     params
+}
+
+/// The most entries one request can name: RightPlace's window shows no more of them.
+pub const DELETE_MOST: usize = 100;
+
+/// What the person is asked before an agent, or another Applet, deletes `rel` for good
+/// (`approval: "check"`). It only reads. All that goes is named, also below and hidden, and is in the
+/// state, so a change after the question stops the delete. What cannot be named is refused.
+pub fn ask_delete(folder: &Folder, rel: &str) -> Value {
+    let refuse = |reason: String| json!({ "answer": "refuse", "reason": reason });
+    if rel.is_empty() {
+        return refuse("This is the whole folder. It is not deleted from here.".into());
+    }
+    let unread = |path: &str, error: MethodError| refuse(format!("\"{path}\" could not be read, so nothing is deleted. {}", error.message));
+    let stat = match folder.stat(rel) {
+        Ok(stat) => stat,
+        Err(error) => return unread(rel, error),
+    };
+    let stamp = |path: &str, of: &Value| json!([path, of["type"], of["size"], of["modifiedAt"]]);
+    let (mut items, mut state) = (vec![rel.to_owned()], vec![stamp(rel, &stat)]);
+    let is_folder = stat["isDir"] == true;
+    let mut open = if is_folder { vec![rel.to_owned()] } else { Vec::new() };
+    while let Some(dir) = open.pop() {
+        let listed = match folder.list_all(&dir) {
+            Ok(listed) => listed,
+            Err(error) => return unread(&dir, error),
+        };
+        let mut inside: Vec<(String, &Value)> =
+            listed.iter().map(|entry| (format!("{dir}/{}", entry["name"].as_str().unwrap_or_default()), entry)).collect();
+        inside.sort_by(|a, b| a.0.cmp(&b.0));
+        if items.len() + inside.len() > DELETE_MOST {
+            return refuse(format!("This folder holds more than can be shown for approval ({DELETE_MOST} entries). Delete smaller parts of it, or move it to the Trash."));
+        }
+        for (path, entry) in inside {
+            state.push(stamp(&path, entry));
+            if entry["type"] == "directory" {
+                open.push(path.clone());
+            }
+            items.push(path);
+        }
+    }
+    let name = rel.rsplit('/').next().unwrap_or(rel);
+    json!({
+        "answer": "ask", "action": "delete", "actionLabel": "Delete files for good",
+        "title": if is_folder { format!("Delete the folder \"{name}\" and everything in it") } else { format!("Delete \"{name}\"") },
+        "itemCount": items.len(), "items": items,
+        "warning": if is_folder {
+            "It is deleted for good and is not in the Trash. Links in the folder go too and are not listed; what they point to stays."
+        } else {
+            "It is deleted for good and is not in the Trash."
+        },
+        "state": Value::Array(state).to_string(),
+    })
 }
 
 /// `absolute(basePath, relative)`.

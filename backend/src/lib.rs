@@ -49,6 +49,7 @@ rp_applet_guest::methods! {
     moveFiles => move_files,
     delete => delete_entry,
     trash => trash_entry,
+    checkApproval => check_approval,
     updateResource => update_resource,
     resourceContentChanged => resource_content_changed,
 }
@@ -315,6 +316,19 @@ fn delete_entry(ctx: &Ctx, params: Value) -> R {
     let folder = files::open(ctx, PROFILE, PREFIX)?;
     folder.delete(&folder.relative_to(&base, &path)?)?;
     Ok(Value::Null)
+}
+/// What RightPlace asks the person before an agent's, or another Applet's, [`delete_entry`] runs.
+fn check_approval(ctx: &Ctx, params: Value) -> R {
+    let refuse = |reason: &str| Ok(json!({ "answer": "refuse", "reason": reason }));
+    if params["method"] != "@rightplace/local-folder.delete" {
+        return refuse("Local Folder asks for nothing else.");
+    }
+    let (path, base) = path_base(&pick(&params["params"], PATH_BASE, &[])?);
+    let folder = files::open(ctx, PROFILE, PREFIX)?;
+    match folder.relative_to(&base, &path) {
+        Ok(rel) => Ok(files::ask_delete(&folder, &rel)),
+        Err(_) => refuse("The path is not inside this folder."),
+    }
 }
 /// Moves the entry to the system Trash; the Trash is the only way the page removes an entry.
 fn trash_entry(ctx: &Ctx, params: Value) -> R {
